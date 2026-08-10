@@ -1,0 +1,2616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>2nd Brain</title>
+<meta name="description" content="Your personal operating system — tasks, fitness, nutrition, finance, and more." />
+<meta name="theme-color" content="#2F6FED" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="favicon.png" type="image/png" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="2nd Brain" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<style>
+:root{
+  --bg:#EEF3FA;
+  --surface:#FFFFFF;
+  --card:#FFFFFF;
+  --card-hi:#DCE9F9;
+  --border:#D2DFEC;
+  --text:#152238;
+  --text-dim:#54677E;
+  --text-faint:#8698AC;
+  --gold:#2F6FED;
+  --gold-dim:#9DBEF5;
+  --rose:#5C7FE0;
+  --sage:#2E9A63;
+  --rust:#C9682F;
+  --danger:#D14343;
+  --font-display:'Fraunces',serif;
+  --font-body:'Inter',sans-serif;
+  --font-mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--font-body);-webkit-font-smoothing:antialiased;}
+body{min-height:100vh;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;}
+::selection{background:var(--gold-dim);color:var(--text);}
+a{color:var(--gold);}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+
+#root{min-height:100vh;}
+
+.app-shell{display:flex;min-height:100vh;}
+
+/* ---------- Sidebar (left menu — always visible on every screen size) ---------- */
+.sidebar{
+  width:248px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);
+  padding:28px 0 20px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;
+}
+.brand{padding:0 24px 22px;border-bottom:1px solid var(--border);margin-bottom:14px;}
+.brand-mark{font-family:var(--font-display);font-size:22px;font-weight:600;letter-spacing:0.3px;}
+.brand-mark span{color:var(--gold);font-style:italic;font-weight:500;}
+.brand-sub{font-size:11px;color:var(--text-faint);margin-top:4px;letter-spacing:1.5px;text-transform:uppercase;}
+
+.toc{list-style:none;margin:0;padding:0 12px;flex:1;}
+.toc-item{
+  display:flex;align-items:baseline;gap:6px;width:100%;background:none;border:none;color:var(--text-dim);
+  font-family:var(--font-body);font-size:14.5px;padding:10px 12px;border-radius:8px;text-align:left;
+  position:relative;transition:background .15s,color .15s;
+}
+.toc-item:hover{background:var(--card);color:var(--text);}
+.toc-item.active{background:var(--card-hi);color:var(--text);}
+.toc-item.active .toc-num{color:var(--gold);}
+.toc-num{font-family:var(--font-mono);font-size:11px;color:var(--text-faint);width:18px;flex-shrink:0;}
+.toc-label{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.toc-dots{flex:1;border-bottom:1px dotted var(--border);margin:0 4px 3px;min-width:6px;}
+.sidebar-foot{padding:14px 24px 0;border-top:1px solid var(--border);margin-top:10px;}
+.time-now{font-family:var(--font-mono);font-size:12px;color:var(--text-faint);}
+
+/* ---------- Main ---------- */
+.main{flex:1;min-width:0;padding:32px 36px 100px;max-width:1180px;}
+.page-head{margin-bottom:26px;}
+.page-eyebrow{font-family:var(--font-mono);font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:6px;}
+.page-title{font-family:var(--font-display);font-size:32px;font-weight:600;margin:0;}
+.page-desc{color:var(--text-dim);font-size:14px;margin-top:6px;max-width:560px;}
+
+/* ---------- Cards / layout helpers ---------- */
+.grid{display:grid;gap:16px;}
+.grid-2{grid-template-columns:repeat(2,1fr);}
+.grid-3{grid-template-columns:repeat(3,1fr);}
+.grid-4{grid-template-columns:repeat(4,1fr);}
+@media(max-width:900px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr 1fr;}}
+@media(max-width:600px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;}
+.card-title{font-family:var(--font-display);font-size:17px;font-weight:600;margin:0 0 4px;}
+.card-sub{font-size:12px;color:var(--text-faint);margin-bottom:14px;}
+.card-flat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;}
+
+.stat-num{font-family:var(--font-mono);font-size:28px;font-weight:600;color:var(--gold);line-height:1;}
+.stat-label{font-size:11px;color:var(--text-faint);text-transform:uppercase;letter-spacing:1px;margin-top:6px;}
+.stat-sub{font-size:12px;color:var(--text-dim);margin-top:4px;}
+
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.row + .row{margin-top:8px;}
+.hairline{border:none;border-top:1px solid var(--border);margin:14px 0;}
+
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 10px;border-radius:20px;background:var(--surface);border:1px solid var(--border);color:var(--text-dim);}
+.pill-gold{color:var(--gold);border-color:var(--gold-dim);}
+.pill-rose{color:var(--rose);border-color:#6b4550;}
+.pill-sage{color:var(--sage);border-color:#425448;}
+.pill-danger{color:var(--danger);border-color:#5c3530;}
+
+.btn{background:var(--gold);color:#FFFFFF;border:none;border-radius:9px;padding:9px 16px;font-size:13.5px;font-weight:600;transition:opacity .15s;}
+.btn:hover{opacity:.88;}
+.btn-ghost{background:none;border:1px solid var(--border);color:var(--text);border-radius:9px;padding:9px 16px;font-size:13.5px;}
+.btn-ghost:hover{border-color:var(--gold-dim);color:var(--gold);}
+.btn-sm{padding:6px 12px;font-size:12.5px;border-radius:7px;}
+.btn-icon{background:none;border:1px solid var(--border);color:var(--text-dim);border-radius:7px;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;}
+.btn-icon:hover{color:var(--danger);border-color:#5c3530;}
+.btn-danger{background:var(--danger);color:#FFFFFF;border:none;}
+
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=password],select,textarea{
+  width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;
+  padding:9px 11px;font-size:13.5px;outline:none;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--gold-dim);}
+label{font-size:11.5px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:5px;}
+.field{margin-bottom:12px;}
+.field-row{display:flex;gap:10px;}
+.field-row > .field{flex:1;}
+.checkbox-row{display:flex;align-items:center;gap:9px;}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold);flex-shrink:0;}
+
+.tabs-inline{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap;}
+.tab-chip{background:var(--surface);border:1px solid var(--border);color:var(--text-dim);border-radius:20px;padding:7px 15px;font-size:12.5px;}
+.tab-chip.active{background:var(--gold);color:#FFFFFF;border-color:var(--gold);font-weight:600;}
+
+.empty-state{padding:34px 20px;text-align:center;color:var(--text-faint);font-size:13.5px;}
+.empty-state .em-icon{font-size:24px;margin-bottom:8px;opacity:.6;}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(10,8,14,.72);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;max-width:520px;width:100%;max-height:88vh;overflow-y:auto;padding:26px;}
+.modal-lg{max-width:680px;}
+.modal-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;}
+.modal-title{font-family:var(--font-display);font-size:21px;font-weight:600;margin:0;}
+.close-x{background:none;border:none;color:var(--text-faint);font-size:20px;line-height:1;}
+
+.progress-track{height:8px;background:var(--surface);border-radius:6px;overflow:hidden;border:1px solid var(--border);}
+.progress-fill{height:100%;border-radius:6px;background:var(--gold);transition:width .3s;}
+
+.checklist-item{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);}
+.checklist-item:last-child{border-bottom:none;}
+.checklist-item.done .cl-title{text-decoration:line-through;color:var(--text-faint);}
+.cl-title{font-size:14px;}
+.cl-meta{font-size:11.5px;color:var(--text-faint);margin-top:2px;}
+
+.subtask{margin-left:28px;padding:6px 0;border-bottom:none;}
+
+.brief-modal-list{margin:14px 0;}
+.brief-section-title{font-family:var(--font-mono);font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);margin:18px 0 8px;}
+
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-faint);padding:8px 10px;border-bottom:1px solid var(--border);}
+td{padding:10px 10px;border-bottom:1px solid var(--border);color:var(--text);}
+tr:last-child td{border-bottom:none;}
+
+.item-link{color:var(--gold);font-size:12px;text-decoration:none;}
+.strike{text-decoration:line-through;color:var(--text-faint);}
+
+.chart-wrap{overflow-x:auto;}
+.mono{font-family:var(--font-mono);}
+.dim{color:var(--text-dim);}
+.faint{color:var(--text-faint);}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:700px){.two-col{grid-template-columns:1fr;}}
+
+@media(max-width:860px){
+  .sidebar{width:200px;padding-top:20px;}
+  .brand{padding:0 16px 16px;}
+  .toc{padding:0 8px;}
+  .toc-item{font-size:13.5px;padding:9px 10px;}
+  .toc-label{white-space:normal;}
+  .sidebar-foot{padding:12px 16px 0;}
+  .main{padding:16px 14px 40px;}
+  .page-title{font-size:22px;}
+  .page-head .row{align-items:stretch;}
+  .page-head .row > div:last-child{width:100%;}
+  .page-head button{flex:1;}
+  .modal{padding:18px;border-radius:14px;}
+  .stat-num{font-size:22px;}
+  .card{padding:16px;}
+  table{font-size:12px;}
+  th,td{padding:7px 6px;}
+}
+@media(max-width:600px){
+  .app-shell{flex-direction:column;}
+  .sidebar{width:100%;height:auto;position:sticky;top:0;padding:14px 0;flex-direction:row;align-items:center;z-index:70;}
+  .brand{padding:0 14px;border-bottom:none;margin-bottom:0;flex-shrink:0;}
+  .brand-sub{display:none;}
+  .toc{display:flex;flex:1;overflow-x:auto;padding:0 8px;gap:2px;}
+  .toc li{flex-shrink:0;}
+  .toc-item{flex-direction:row;padding:8px 10px;white-space:nowrap;}
+  .toc-dots{display:none;}
+  .toc-label{white-space:nowrap;}
+  .sidebar-foot{display:none;}
+}
+@media(max-width:480px){
+  .grid-4,.grid-3{grid-template-columns:1fr 1fr;}
+  .two-col{grid-template-columns:1fr;}
+  .tabs-inline{gap:5px;}
+  .tab-chip{padding:6px 11px;font-size:11.5px;}
+  .field-row{flex-direction:column;gap:0;}
+  .modal-overlay{padding:10px;align-items:flex-end;}
+  .modal{max-height:92vh;border-radius:16px 16px 0 0;}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+/* Storage backend selection.
+   - If config.js has real Supabase credentials, data is stored in Supabase (synced live
+     across every device/tab you're signed into) and window.storage is wired up after sign-in.
+   - Otherwise (or before you set up Supabase), this falls back to localStorage — the app
+     works immediately, but data stays on this one device/browser only. */
+window.SUPABASE_ENABLED = !!(
+  window.SUPABASE_URL && window.SUPABASE_ANON_KEY &&
+  window.SUPABASE_URL.indexOf('YOUR_SUPABASE') === -1 &&
+  window.SUPABASE_ANON_KEY.indexOf('YOUR_SUPABASE') === -1
+);
+
+if (!window.SUPABASE_ENABLED) {
+  const PREFIX = '2ndbrain:';
+  window.storage = {
+    async get(key, shared) {
+      const raw = localStorage.getItem(PREFIX + key);
+      if (raw === null) return null;
+      return { key, value: raw, shared: !!shared };
+    },
+    async set(key, value, shared) {
+      localStorage.setItem(PREFIX + key, value);
+      return { key, value, shared: !!shared };
+    },
+    async delete(key, shared) {
+      localStorage.removeItem(PREFIX + key);
+      return { key, deleted: true, shared: !!shared };
+    },
+    async list(prefix, shared) {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(PREFIX)) {
+          const stripped = k.slice(PREFIX.length);
+          if (!prefix || stripped.startsWith(prefix)) keys.push(stripped);
+        }
+      }
+      return { keys, prefix, shared: !!shared };
+    }
+  };
+} else {
+  // Supabase client + realtime cross-device sync. window.storage is assigned once a
+  // user is signed in (see the AuthGate component below), scoped to that user's rows.
+  window.supabaseClient = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+  window.currentUserId = null;
+  window.realtimeSubscribed = false;
+
+  // Simple pub/sub so every useStored(key) instance — in this tab or any other open
+  // tab/device — updates the moment a change comes in over the realtime channel.
+  window.storageBus = {
+    listeners: {},
+    on(key, cb) { (this.listeners[key] = this.listeners[key] || new Set()).add(cb); return () => this.listeners[key].delete(cb); },
+    emit(key, value) { (this.listeners[key] || new Set()).forEach((cb) => cb(value)); }
+  };
+
+  window.setupRealtimeSync = function () {
+    if (window.realtimeSubscribed || !window.currentUserId) return;
+    window.realtimeSubscribed = true;
+    window.supabaseClient
+      .channel('kv-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'kv_store', filter: `user_id=eq.${window.currentUserId}` }, (payload) => {
+        const row = payload.new && Object.keys(payload.new).length ? payload.new : payload.old;
+        if (!row) return;
+        if (payload.eventType === 'DELETE') { window.storageBus.emit(row.key, null); return; }
+        try { window.storageBus.emit(row.key, JSON.parse(row.value)); } catch (e) {}
+      })
+      .subscribe();
+  };
+
+  window.storage = {
+    async get(key, shared) {
+      if (!window.currentUserId) return null;
+      const { data, error } = await window.supabaseClient
+        .from('kv_store').select('value')
+        .eq('user_id', window.currentUserId).eq('key', key).eq('shared', !!shared)
+        .maybeSingle();
+      if (error || !data) return null;
+      return { key, value: data.value, shared: !!shared };
+    },
+    async set(key, value, shared) {
+      if (!window.currentUserId) throw new Error('Not signed in');
+      const { error } = await window.supabaseClient
+        .from('kv_store')
+        .upsert({ user_id: window.currentUserId, key, shared: !!shared, value, updated_at: new Date().toISOString() }, { onConflict: 'user_id,key,shared' });
+      if (error) throw error;
+      return { key, value, shared: !!shared };
+    },
+    async delete(key, shared) {
+      if (!window.currentUserId) throw new Error('Not signed in');
+      await window.supabaseClient.from('kv_store').delete()
+        .eq('user_id', window.currentUserId).eq('key', key).eq('shared', !!shared);
+      return { key, deleted: true, shared: !!shared };
+    },
+    async list(prefix, shared) {
+      if (!window.currentUserId) return { keys: [], prefix, shared: !!shared };
+      let q = window.supabaseClient.from('kv_store').select('key')
+        .eq('user_id', window.currentUserId).eq('shared', !!shared);
+      if (prefix) q = q.ilike('key', prefix + '%');
+      const { data } = await q;
+      return { keys: (data || []).map((r) => r.key), prefix, shared: !!shared };
+    }
+  };
+}
+</script>
+<script type="text/babel" data-presets="react">
+const {useState,useEffect,useRef,useMemo,useCallback} = React;
+
+/* ============================== STORAGE ============================== */
+const memFallback = {};
+async function sGet(key){
+  try{
+    const r = await window.storage.get(key,false);
+    return r ? JSON.parse(r.value) : null;
+  }catch(e){ return memFallback[key] ?? null; }
+}
+async function sSet(key,value){
+  try{ await window.storage.set(key, JSON.stringify(value), false); }
+  catch(e){ memFallback[key]=value; }
+}
+
+function useStored(key, initial){
+  const [val,setVal] = useState(initial);
+  const [loaded,setLoaded] = useState(false);
+  useEffect(()=>{
+    let mounted=true;
+    sGet(key).then(v=>{ if(mounted){ setVal(v!==null? v: initial); setLoaded(true);} });
+    const unsub = window.storageBus ? window.storageBus.on(key, (v)=>{ if(mounted) setVal(v!==null? v: initial); }) : null;
+    return ()=>{mounted=false; if(unsub) unsub();};
+  },[key]);
+  const update = useCallback((next)=>{
+    setVal(prev=>{
+      const resolved = typeof next==='function' ? next(prev) : next;
+      sSet(key,resolved);
+      return resolved;
+    });
+  },[key]);
+  return [val, update, loaded];
+}
+
+/* ============================== UTIL ============================== */
+const uid = ()=> Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const PH_TZ = 'Asia/Manila';
+/* All "current time" in this app is anchored to Philippine Standard Time (UTC+8),
+   regardless of the device's local timezone, and works for any year (no hardcoded year limits). */
+function phNow(){ return new Date(new Date().toLocaleString('en-US',{timeZone:PH_TZ})); }
+function pad2(n){ return String(n).padStart(2,'0'); }
+function toISODate(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+const todayStr = ()=> toISODate(phNow());
+const fmtDate = (d)=> { if(!d) return ''; const dt=new Date(d+'T00:00:00'); return dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); };
+const fmtDateShort = (d)=> { if(!d) return ''; const dt=new Date(d+'T00:00:00'); return dt.toLocaleDateString('en-US',{month:'short',day:'numeric'}); };
+const fmtMoney = (n)=> '₱' + (Number(n)||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const clamp = (n,min,max)=> Math.max(min,Math.min(max,n));
+const kgToLb = (kg)=> kg*2.20462;
+const lbToKg = (lb)=> lb/2.20462;
+const cmToIn = (cm)=> cm/2.54;
+const inToCm = (inch)=> inch*2.54;
+const dowNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function daysInMonth(y,m){ return new Date(y,m+1,0).getDate(); }
+function isoOffset(days){ const d=phNow(); d.setDate(d.getDate()+days); return toISODate(d); }
+function addDays(dateStr, days){ const d=new Date(dateStr+'T00:00:00'); d.setDate(d.getDate()+days); return toISODate(d); }
+function addMonths(dateStr, months){ const d=new Date(dateStr+'T00:00:00'); d.setMonth(d.getMonth()+months); return toISODate(d); }
+function generateRecurringDates(startDate, frequency){
+  const dates=[];
+  if(frequency==='daily'){ for(let i=0;i<30;i++) dates.push(addDays(startDate,i)); }
+  else if(frequency==='weekly'){ for(let i=0;i<12;i++) dates.push(addDays(startDate,i*7)); }
+  else if(frequency==='monthly'){ for(let i=0;i<12;i++) dates.push(addMonths(startDate,i)); }
+  else if(frequency==='yearly'){ for(let i=0;i<5;i++) dates.push(addMonths(startDate,i*12)); }
+  else dates.push(startDate);
+  return dates;
+}
+function weekDates(anchor){ // returns array of 7 iso dates, week starting Monday, containing anchor
+  const d = new Date(anchor+'T00:00:00');
+  const dow = (d.getDay()+6)%7; // 0=Mon
+  const start = new Date(d); start.setDate(d.getDate()-dow);
+  return Array.from({length:7},(_,i)=>{ const x=new Date(start); x.setDate(start.getDate()+i); return x.toISOString().slice(0,10); });
+}
+
+/* MET values for workout calorie estimation */
+const MET = {
+  'Walking':3.5,'Low-Intensity Walk':3.0,'Running':9.8,'Cycling':7.5,'Strength Training':5.0,'Glutes & Legs':5.5,
+  'Upper Body Sculpt':4.5,'Full Body Strength':5.0,'HIIT':8.5,'Yoga':2.5,'Pilates':3.0,'Core & Cardio':6.0,
+  'Active Recovery':2.3,'Swimming':7.0,'Dance / Zumba':6.5,'Hiking':6.0,'Other':4.0
+};
+function caloriesFromMET(met, weightKg, minutes){
+  return met * weightKg * (minutes/60);
+}
+function caloriesFromSteps(steps, weightKg){
+  return steps * 0.0005 * (weightKg||65);
+}
+function bmr(weightKg, heightCm, age, sex){
+  if(!weightKg||!heightCm||!age) return 0;
+  const base = 10*weightKg + 6.25*heightCm - 5*age;
+  return sex==='male' ? base+5 : base-161;
+}
+
+/* ---- Philippine statutory deduction estimator (2025/2026 tables) ----
+   These are simplified planning estimates, not official payroll figures — confirm exact
+   amounts with your employer's payroll/HR or the SSS, PhilHealth, Pag-IBIG and BIR tables. */
+function estSSS(monthlyGross){
+  const msc = clamp(monthlyGross, 4250, 30000);
+  return Math.round(msc*0.045); // employee share ~4.5%
+}
+function estPhilHealth(monthlyGross){
+  const base = clamp(monthlyGross, 10000, 100000);
+  return Math.round(base*0.025); // employee share 2.5% (of the 5% total premium)
+}
+function estPagibig(monthlyGross){
+  const base = Math.min(monthlyGross, 10000);
+  return Math.round(base*0.02); // employee share 2%, capped
+}
+function monthlyWithholdingTax(taxableMonthly){
+  const t = taxableMonthly;
+  if(t<=20833) return 0;
+  if(t<=33333) return (t-20833)*0.15;
+  if(t<=66667) return 1875 + (t-33333)*0.20;
+  if(t<=166667) return 8541.80 + (t-66667)*0.25;
+  if(t<=666667) return 33541.80 + (t-166667)*0.30;
+  return 183541.80 + (t-666667)*0.35;
+}
+function computeMonthlyStatutory(monthlyGross){
+  const sss = estSSS(monthlyGross);
+  const philhealth = estPhilHealth(monthlyGross);
+  const pagibig = estPagibig(monthlyGross);
+  const taxable = Math.max(0, monthlyGross - sss - philhealth - pagibig);
+  const tax = monthlyWithholdingTax(taxable);
+  return { sss, philhealth, pagibig, tax, total: sss+philhealth+pagibig+tax };
+}
+function timeToMinutes(t){ if(!t) return null; const parts=t.split(':'); if(parts.length<2) return null; return Number(parts[0])*60+Number(parts[1]); }
+
+/* Khloe-inspired weekly split library: strong, curvy, lean */
+const WORKOUT_LIBRARY = [
+  {type:'Glutes & Legs', intensity:'high', focus:'Glutes, hamstrings, quads', exercises:['Barbell hip thrusts 4x12','Romanian deadlifts 4x10','Bulgarian split squats 3x12/side','Cable kickbacks 3x15/side','Walking lunges 3x20 steps'], minutes:50},
+  {type:'Upper Body Sculpt', intensity:'moderate', focus:'Shoulders, back, arms — toned not bulky', exercises:['Dumbbell shoulder press 3x12','Lat pulldown 3x12','Seated cable row 3x12','Tricep pushdown 3x15','Lateral raises 3x15'], minutes:45},
+  {type:'HIIT', intensity:'high', focus:'Fat-burning conditioning', exercises:['Kettlebell swings 40s/20s x8','Jump squats 40s/20s x8','Mountain climbers 40s/20s x8','Battle ropes 40s/20s x8','Burpees 40s/20s x6'], minutes:30},
+  {type:'Core & Cardio', intensity:'moderate', focus:'Waist definition + endurance', exercises:['Incline walk 20 min','Hanging leg raises 3x15','Cable woodchoppers 3x12/side','Plank variations 3x45s','Bicycle crunches 3x20'], minutes:40},
+  {type:'Glutes & Legs', intensity:'moderate', focus:'Glute activation + shape', exercises:['Sumo deadlifts 4x10','Cable glute kickback 3x15/side','Step-ups w/ dumbbells 3x12/side','Hip abduction machine 3x15','Glute bridges 3x20'], minutes:45},
+  {type:'Active Recovery', intensity:'low', focus:'Mobility, stretch, light movement', exercises:['20 min gentle yoga flow','Foam rolling full body','10 min light walk','Deep stretching — hips & hamstrings'], minutes:30},
+  {type:'Full Body Strength', intensity:'moderate', focus:'Overall strength & lean muscle', exercises:['Goblet squats 3x12','Push-ups 3x12','Dumbbell rows 3x12/side','Deadlifts 3x10','Plank 3x40s'], minutes:45},
+  {type:'Swimming', intensity:'moderate', focus:'Full-body, low-impact cardio and toning', exercises:['5 min easy warm-up laps','20-25 min continuous swim, mixed strokes','Kickboard intervals 4x2 min','Cool-down float & stretch'], minutes:35},
+  {type:'Yoga', intensity:'low', focus:'Flexibility, breath, mind-body reset', exercises:['30 min vinyasa or restorative flow','Hip-opening sequence','Deep breathing / savasana'], minutes:30},
+  {type:'Pilates', intensity:'low', focus:'Core control and long, lean muscle', exercises:['The hundred, roll-ups, leg circles','Side-lying leg series 3x15/side','Plank series 3x30s','Standing leg work 3x12/side'], minutes:35},
+  {type:'Dance / Zumba', intensity:'moderate', focus:'Fun cardio, full-body movement', exercises:['30-40 min dance cardio session','Freestyle cool-down + stretch'], minutes:35},
+  {type:'Low-Intensity Walk', intensity:'low', focus:'Gentle steady-state movement and recovery', exercises:['30-45 min brisk walk, conversational pace','Optional incline for extra burn'], minutes:35},
+];
+const ALL_WORKOUT_TYPES = [...new Set(WORKOUT_LIBRARY.map(w=>w.type))];
+
+/* Rough cycle-phase estimate from logged period days, used to bias workout intensity */
+function getCyclePhase(cycleLogs, dateIso){
+  if(!cycleLogs || !cycleLogs.length) return null;
+  const periodDates = cycleLogs.filter(c=>c.onPeriod).map(c=>c.date).sort();
+  if(!periodDates.length) return null;
+  const starts = [];
+  periodDates.forEach(d=>{ const prev=new Date(d+'T00:00:00'); prev.setDate(prev.getDate()-1); const prevIso=toISODate(prev); if(!periodDates.includes(prevIso)) starts.push(d); });
+  if(!starts.length) return null;
+  let avgCycle = 28;
+  if(starts.length>=2){
+    const gaps=[]; for(let i=1;i<starts.length;i++){ const a=new Date(starts[i-1]+'T00:00:00'), b=new Date(starts[i]+'T00:00:00'); gaps.push(Math.round((b-a)/86400000)); }
+    const computed = Math.round(gaps.reduce((s,g)=>s+g,0)/gaps.length);
+    if(computed>=15 && computed<=45) avgCycle = computed;
+  }
+  const priorStarts = starts.filter(s=>s<=dateIso);
+  const lastStart = priorStarts.length ? priorStarts[priorStarts.length-1] : starts[0];
+  const dayNum = Math.round((new Date(dateIso+'T00:00:00') - new Date(lastStart+'T00:00:00'))/86400000) + 1;
+  let cycleDay = ((dayNum-1) % avgCycle) + 1;
+  if(cycleDay<1) cycleDay += avgCycle;
+  const periodLen = 5;
+  if(cycleDay<=periodLen) return 'menstrual';
+  if(cycleDay<=Math.round(avgCycle*0.46)) return 'follicular';
+  if(cycleDay<=Math.round(avgCycle*0.54)) return 'ovulation';
+  return 'luteal';
+}
+
+function suggestWorkout(dateIso, recentLogs, opts){
+  opts = opts || {};
+  const preferredTypes = opts.preferredTypes && opts.preferredTypes.length ? opts.preferredTypes : null;
+  const intensityPref = opts.intensityPref && opts.intensityPref!=='any' ? opts.intensityPref : null;
+  const mood = opts.mood; // 1 (rough day) .. 5 (feeling great), optional
+  const cyclePhase = opts.cyclePhase; // menstrual | follicular | ovulation | luteal | null
+
+  const d = new Date(dateIso+'T00:00:00');
+  const dow = d.getDay();
+  const template = [5,0,1,2,4,3,6];
+  const baseIdx = template[dow] % WORKOUT_LIBRARY.length;
+
+  const yesterday = isoOffset(-1);
+  const yLog = (recentLogs||[]).find(l=>l.date===yesterday);
+  const recentWindow = (recentLogs||[]).filter(l=> l.date >= isoOffset(-7));
+  const dislikedRecent = new Set(recentWindow.filter(l=>l.liked===false).map(l=>l.type));
+
+  const matchesPrefs = (w)=> (!preferredTypes || preferredTypes.includes(w.type)) && (!intensityPref || w.intensity===intensityPref);
+
+  let pool = WORKOUT_LIBRARY.filter(w=> matchesPrefs(w) && !dislikedRecent.has(w.type));
+  if(pool.length===0) pool = WORKOUT_LIBRARY.filter(matchesPrefs);
+  if(pool.length===0) pool = WORKOUT_LIBRARY.slice();
+
+  let pick = pool[baseIdx % pool.length];
+  if(yLog && pick.type===yLog.type && pick.intensity!=='low' && pool.length>1){
+    pick = pool[(baseIdx+1) % pool.length];
+  }
+
+  if(cyclePhase==='menstrual'){
+    const lowPool = pool.filter(w=>w.intensity==='low');
+    if(lowPool.length) pick = lowPool[baseIdx % lowPool.length];
+  } else if(mood && Number(mood)<=2){
+    const lowPool = pool.filter(w=>w.intensity==='low');
+    if(lowPool.length) pick = lowPool[0];
+  } else if(cyclePhase==='luteal' && pick.intensity==='high'){
+    const gentler = pool.filter(w=>w.intensity!=='high');
+    if(gentler.length) pick = gentler[baseIdx % gentler.length];
+  }
+
+  return pick;
+}
+
+/* ============================== SMALL UI PIECES ============================== */
+function Field({label, children}){
+  return <div className="field"><label>{label}</label>{children}</div>;
+}
+function ProgressBar({pct, color}){
+  return <div className="progress-track"><div className="progress-fill" style={{width:clamp(pct,0,100)+'%', background:color||'var(--gold)'}}/></div>;
+}
+function Modal({title, onClose, children, wide}){
+  return (
+    <div className="modal-overlay" onMouseDown={(e)=>{ if(e.target===e.currentTarget) onClose(); }}>
+      <div className={"modal"+(wide?' modal-lg':'')}>
+        <div className="modal-head">
+          <h3 className="modal-title">{title}</h3>
+          <button className="close-x" onClick={onClose}>✕</button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+function EmptyState({icon,text}){
+  return <div className="empty-state"><div className="em-icon">{icon}</div>{text}</div>;
+}
+function SimpleBarChart({data, valueKey, labelKey, color, unit, height}){
+  // data: [{label, value}]
+  const h = height||120;
+  const max = Math.max(1, ...data.map(d=>d.value));
+  return (
+    <div className="chart-wrap">
+      <div style={{display:'flex',alignItems:'flex-end',gap:4,height:h, minWidth: data.length*26}}>
+        {data.map((d,i)=>(
+          <div key={i} title={d.label+': '+d.value.toFixed(1)+(unit||'')} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:4,flex:'0 0 auto',width:22}}>
+            <div style={{width:14, height: Math.max(2,(d.value/max)*(h-20)), background: color||'var(--gold)', borderRadius:3}}/>
+            <div style={{fontSize:9, color:'var(--text-faint)', writingMode: data.length>14?'vertical-rl':'horizontal-tb'}}>{d.label}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+function SimpleLineChart({points, color, height, unit}){
+  // points: [{x:label, y:value}]
+  const h = height||130; const w = Math.max(320, points.length*40);
+  const vals = points.map(p=>p.y).filter(v=>v!=null);
+  if(vals.length===0) return <EmptyState icon="📈" text="Not enough data yet" />;
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const range = (max-min)||1;
+  const stepX = w/Math.max(1,points.length-1);
+  const coords = points.map((p,i)=> p.y==null ? null : [i*stepX, h-10 - ((p.y-min)/range)*(h-30)]);
+  const validCoords = coords.filter(c=>c);
+  const path = validCoords.map((c,i)=> (i===0?'M':'L')+c[0].toFixed(1)+','+c[1].toFixed(1)).join(' ');
+  return (
+    <div className="chart-wrap">
+      <svg width={w} height={h}>
+        <path d={path} fill="none" stroke={color||'var(--gold)'} strokeWidth="2.5" />
+        {coords.map((c,i)=> c && <circle key={i} cx={c[0]} cy={c[1]} r="3" fill={color||'var(--gold)'} />)}
+      </svg>
+    </div>
+  );
+}
+
+/* ============================== APP SHELL / NAV ============================== */
+const TABS = [
+  {key:'dashboard', label:'Dashboard', num:'01'},
+  {key:'fitness', label:'Fitness', num:'02'},
+  {key:'nutrition', label:'Nutrition', num:'03'},
+  {key:'finance', label:'Finance', num:'04'},
+  {key:'twelveweek', label:'12 Week Year', num:'05'},
+  {key:'wellness', label:'Wellness', num:'06'},
+  {key:'grocery', label:'Grocery List', num:'07'},
+  {key:'shopping', label:'Shopping List', num:'08'},
+  {key:'schedule', label:'Schedule', num:'09'},
+];
+
+/* ============================== AUTH GATE (Supabase mode only) ============================== */
+function AuthGate({children}){
+  const [session, setSession] = useState(undefined); // undefined=checking, null=signed out, object=signed in
+  const [mode, setMode] = useState('signin'); // signin | signup
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(()=>{
+    window.supabaseClient.auth.getSession().then(({data})=>{
+      const s = data.session || null;
+      window.currentUserId = s ? s.user.id : null;
+      if(s) window.setupRealtimeSync();
+      setSession(s);
+    });
+    const { data: sub } = window.supabaseClient.auth.onAuthStateChange((_event, sess)=>{
+      window.currentUserId = sess ? sess.user.id : null;
+      if(sess) window.setupRealtimeSync();
+      setSession(sess);
+    });
+    return ()=> sub.subscription.unsubscribe();
+  },[]);
+
+  const submit = async ()=>{
+    setBusy(true); setError(''); setInfo('');
+    try{
+      if(mode==='signin'){
+        const r = await window.supabaseClient.auth.signInWithPassword({email, password});
+        if(r.error) throw r.error;
+      } else {
+        const r = await window.supabaseClient.auth.signUp({email, password});
+        if(r.error) throw r.error;
+        setInfo('Account created. If email confirmation is on, check your inbox — otherwise you can sign in now.');
+      }
+    }catch(e){ setError(e.message || 'Something went wrong.'); }
+    setBusy(false);
+  };
+
+  if(session===undefined){
+    return <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',color:'var(--text-dim)',fontFamily:'var(--font-body)'}}>Loading…</div>;
+  }
+
+  if(session===null){
+    return (
+      <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'var(--bg)',padding:20}}>
+        <div className="card" style={{maxWidth:380,width:'100%'}}>
+          <div className="brand-mark" style={{marginBottom:4}}>2nd <span>Brain</span></div>
+          <div className="card-sub">{mode==='signin' ? 'Sign in to sync your data across every device.' : 'Create an account to start syncing your data.'}</div>
+          <Field label="Email"><input type="text" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" /></Field>
+          <Field label="Password"><input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="********" /></Field>
+          {error && <div style={{color:'var(--danger)',fontSize:12.5,marginBottom:10}}>{error}</div>}
+          {info && <div style={{color:'var(--sage)',fontSize:12.5,marginBottom:10}}>{info}</div>}
+          <button className="btn" style={{width:'100%',marginBottom:10}} disabled={busy} onClick={submit}>
+            {busy ? 'Please wait…' : (mode==='signin' ? 'Sign In' : 'Sign Up')}
+          </button>
+          <button className="btn-ghost btn-sm" style={{width:'100%'}} onClick={()=>{setMode(mode==='signin'?'signup':'signin'); setError(''); setInfo('');}}>
+            {mode==='signin' ? "Don't have an account? Sign up" : 'Already have an account? Sign in'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return children;
+}
+
+function App(){
+  const [active, setActive] = useState('dashboard');
+  const [now, setNow] = useState(phNow());
+  const [settings, setSettings] = useStored('settings', {
+    morningTime:'07:00', weightUnit:'kg', heightCm:165, age:28, sex:'female',
+    targetCalories:1600, height_in:65, targetWeightKg:null
+  });
+  const [briefShown, setBriefShown] = useState(false);
+  const [showBrief, setShowBrief] = useState(false);
+
+  useEffect(()=>{ const t=setInterval(()=>setNow(phNow()),30000); return ()=>clearInterval(t); },[]);
+
+  // auto morning briefing trigger once per day after set time
+  const [lastBriefDate, setLastBriefDate, lbLoaded] = useStored('lastBriefDate', '');
+  useEffect(()=>{
+    if(!lbLoaded) return;
+    const [hh,mm] = (settings.morningTime||'07:00').split(':').map(Number);
+    const target = phNow(); target.setHours(hh,mm,0,0);
+    if(now >= target && lastBriefDate !== todayStr()){
+      setShowBrief(true);
+      setLastBriefDate(todayStr());
+    }
+  },[now, lbLoaded, settings.morningTime]);
+
+  const activeTabObj = TABS.find(t=>t.key===active);
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-mark">2nd <span>Brain</span></div>
+          <div className="brand-sub">Personal Operating System</div>
+        </div>
+        <ul className="toc">
+          {TABS.map(t=>(
+            <li key={t.key}>
+              <button className={"toc-item"+(active===t.key?' active':'')} onClick={()=>setActive(t.key)}>
+                <span className="toc-num">{t.num}</span>
+                <span className="toc-label">{t.label}</span>
+                <span className="toc-dots"></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="sidebar-foot">
+          <div className="time-now">{now.toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric', year:'numeric'})}</div>
+          <div className="time-now">{now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})} PST</div>
+          {window.SUPABASE_ENABLED && (
+            <button className="btn-ghost btn-sm" style={{marginTop:10,width:'100%'}} onClick={()=>window.supabaseClient.auth.signOut()}>Sign Out</button>
+          )}
+        </div>
+      </aside>
+
+      <main className="main">
+        {active==='dashboard' && <Dashboard settings={settings} setSettings={setSettings} onRunBrief={()=>setShowBrief(true)} />}
+        {active==='fitness' && <Fitness settings={settings} setSettings={setSettings} />}
+        {active==='nutrition' && <Nutrition settings={settings} setSettings={setSettings} />}
+        {active==='finance' && <Finance />}
+        {active==='twelveweek' && <TwelveWeekYear />}
+        {active==='wellness' && <Wellness />}
+        {active==='grocery' && <ShoppableList storageKey="groceryList" title="Grocery List" eyebrow="07 — Provisions" desc="Everything you need from the grocery, checked off as you shop." icon="🥬" />}
+        {active==='shopping' && <ShoppableList storageKey="shoppingList" title="Shopping List" eyebrow="08 — Wishlist & Errands" desc="Anything else you're planning to buy." icon="🛍️" />}
+        {active==='schedule' && <Schedule />}
+      </main>
+
+      {showBrief && <MorningBrief onClose={()=>setShowBrief(false)} />}
+    </div>
+  );
+}
+
+/* ============================== MORNING BRIEFING ============================== */
+function MorningBrief({onClose}){
+  const [tasks] = useStored('tasks', []);
+  const [payables] = useStored('payables', []);
+  const [workoutLogs] = useStored('workoutLogs', []);
+  const [fitGoals] = useStored('fitnessGoals', {targetWeightKg:null, preferredTypes:[], intensityPref:'any', moodLogs:[]});
+  const [cycleLogs] = useStored('cycleLogs', []);
+  const today = todayStr();
+  const todaysTasks = (tasks||[]).filter(t=>t.date===today && !t.done);
+  const todaysTimedTasks = todaysTasks.filter(t=>t.time).sort((a,b)=> (a.time||'').localeCompare(b.time||''));
+  const upcomingPayables = (payables||[]).filter(p=> !p.paid && p.dueDate && p.dueDate <= isoOffset(3) );
+  const todaysWorkout = (workoutLogs||[]).find(w=>w.date===today);
+  const todaysMood = (fitGoals.moodLogs||[]).find(m=>m.date===today);
+  const suggested = todaysWorkout ? null : suggestWorkout(today, workoutLogs, {preferredTypes:fitGoals.preferredTypes, intensityPref:fitGoals.intensityPref, mood:todaysMood?.mood, cyclePhase:getCyclePhase(cycleLogs, today)});
+
+  return (
+    <Modal title={"☀️ Good Morning"} onClose={onClose} wide>
+      <p className="dim" style={{fontSize:13, marginTop:-6}}>Here's your rundown for {fmtDate(today)}.</p>
+
+      <div className="brief-section-title">Today's Schedule</div>
+      <div className="brief-modal-list">
+        {todaysTimedTasks.length===0 ? <EmptyState icon="🗓️" text="Nothing timed on the calendar today." /> :
+          todaysTimedTasks.map(t=>(
+            <div key={t.id} className="row"><span>{t.title}</span><span className="mono dim">{t.time}</span></div>
+          ))}
+      </div>
+
+      <div className="brief-section-title">Pending Tasks</div>
+      <div className="brief-modal-list">
+        {todaysTasks.length===0 ? <EmptyState icon="✓" text="No tasks due today." /> :
+          todaysTasks.map(t=>(<div key={t.id} className="row"><span>{t.title}</span>{t.time && <span className="mono dim">{t.time}</span>}</div>))}
+      </div>
+
+      <div className="brief-section-title">Payables Coming Up</div>
+      <div className="brief-modal-list">
+        {upcomingPayables.length===0 ? <EmptyState icon="💸" text="Nothing due in the next few days." /> :
+          upcomingPayables.map(p=>(<div key={p.id} className="row"><span>{p.name}</span><span className="mono" style={{color:'var(--rust)'}}>{fmtMoney(p.amount)} · {fmtDateShort(p.dueDate)}</span></div>))}
+      </div>
+
+      <div className="brief-section-title">Today's Workout</div>
+      <div className="brief-modal-list">
+        {todaysWorkout ? (
+          <div className="row"><span>{todaysWorkout.type} — already logged</span><span className="mono dim">{Math.round(todaysWorkout.calories)} kcal</span></div>
+        ) : suggested ? (
+          <div>
+            <div className="row"><b>{suggested.type}</b><span className="dim">{suggested.minutes} min</span></div>
+            <div className="dim" style={{fontSize:12.5, marginTop:4}}>{suggested.focus}</div>
+          </div>
+        ) : <EmptyState icon="💪" text="Nothing planned." />}
+      </div>
+
+      <button className="btn" style={{width:'100%',marginTop:6}} onClick={onClose}>Start the Day</button>
+    </Modal>
+  );
+}
+
+/* ============================== DASHBOARD ============================== */
+function Dashboard({settings, setSettings, onRunBrief}){
+  const [tasks] = useStored('tasks', []);
+  const [payables] = useStored('payables', []);
+  const [workoutLogs] = useStored('workoutLogs', []);
+  const [meals] = useStored('meals', []);
+  const [groceryList] = useStored('groceryList', []);
+  const [fitGoals] = useStored('fitnessGoals', {targetWeightKg:null, preferredTypes:[], intensityPref:'any', moodLogs:[]});
+  const [cycleLogs] = useStored('cycleLogs', []);
+  const [waterLogs] = useStored('waterLogs', []);
+  const [waterTarget] = useStored('waterTarget', 2000);
+  const today = todayStr();
+  const groceryNeeded = (groceryList||[]).filter(g=>!g.bought);
+  const todayWaterMl = (waterLogs||[]).find(w=>w.date===today)?.ml || 0;
+
+  const todaysTasks = (tasks||[]).filter(t=>t.date===today);
+  const todaysPayables = (payables||[]).filter(p=>p.dueDate===today && !p.paid);
+  const todaysWorkout = (workoutLogs||[]).find(w=>w.date===today);
+  const todaysMeals = (meals||[]).filter(m=>m.date===today);
+  const caloriesEaten = todaysMeals.reduce((s,m)=>s+(Number(m.calories)||0),0);
+  const steps = todaysWorkout ? (todaysWorkout.steps||0) : 0;
+  const caloriesBurned = todaysWorkout ? (Number(todaysWorkout.calories)||0) : 0;
+
+  const [showSettings, setShowSettings] = useState(false);
+
+  return (
+    <div>
+      <div className="page-head">
+        <div className="row" style={{alignItems:'flex-start'}}>
+          <div>
+            <div className="page-eyebrow">01 — Today, at a glance</div>
+            <h1 className="page-title">Dashboard</h1>
+            <p className="page-desc">Everything on your plate today, in one place.</p>
+          </div>
+          <div style={{display:'flex',gap:8}}>
+            <button className="btn-ghost btn-sm" onClick={()=>setShowSettings(true)}>⚙ Settings</button>
+            <button className="btn btn-sm" onClick={onRunBrief}>☀️ Run Morning Brief</button>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-4" style={{marginBottom:16, gridTemplateColumns:'repeat(auto-fit, minmax(150px,1fr))'}}>
+        <div className="card">
+          <div className="stat-num">{todaysTasks.filter(t=>!t.done).length}</div>
+          <div className="stat-label">Tasks Pending Today</div>
+        </div>
+        <div className="card">
+          <div className="stat-num" style={{color:'var(--rust)'}}>{fmtMoney(todaysPayables.reduce((s,p)=>s+Number(p.amount||0),0))}</div>
+          <div className="stat-label">Due Today</div>
+        </div>
+        <div className="card">
+          <div className="stat-num" style={{color:'var(--rose)'}}>{steps.toLocaleString()}</div>
+          <div className="stat-label">Steps Today</div>
+        </div>
+        <div className="card">
+          <div className="stat-num" style={{color:'var(--sage)'}}>{Math.round(caloriesBurned)}</div>
+          <div className="stat-label">Calories Burned</div>
+          <div className="stat-sub">{Math.round(caloriesEaten)} kcal eaten today</div>
+        </div>
+        <div className="card">
+          <div className="stat-num" style={{color: todayWaterMl>=waterTarget?'var(--sage)':'var(--gold)'}}>{(todayWaterMl/1000).toFixed(2)}L</div>
+          <div className="stat-label">Water Today</div>
+          <div className="stat-sub">of {(waterTarget/1000).toFixed(1)}L target</div>
+        </div>
+      </div>
+
+      <div className="grid grid-2">
+        <div className="card">
+          <div className="card-title">Today's Tasks</div>
+          <div className="card-sub">From your Schedule tab</div>
+          {todaysTasks.length===0 ? <EmptyState icon="✓" text="Nothing on deck today." /> :
+            todaysTasks.map(t=>(
+              <div className={"checklist-item"+(t.done?' done':'')} key={t.id}>
+                <span>{t.done?'☑':'☐'}</span>
+                <div><div className="cl-title">{t.title}</div>{t.time && <div className="cl-meta">{t.time}</div>}</div>
+              </div>
+            ))}
+        </div>
+
+        <div className="card">
+          <div className="card-title">Payables</div>
+          <div className="card-sub">Due today & unpaid</div>
+          {todaysPayables.length===0 ? <EmptyState icon="💸" text="Nothing due today." /> :
+            todaysPayables.map(p=>(
+              <div className="row" key={p.id}><span>{p.name}</span><span className="mono" style={{color:'var(--rust)'}}>{fmtMoney(p.amount)}</span></div>
+            ))}
+        </div>
+
+        <div className="card">
+          <div className="card-title">Planned Workout</div>
+          <div className="card-sub">Today's session</div>
+          {todaysWorkout ? (
+            <div>
+              <div className="row"><b>{todaysWorkout.type}</b><span className="pill pill-sage">Logged</span></div>
+              <div className="dim" style={{fontSize:12.5,marginTop:6}}>{todaysWorkout.notes||''}</div>
+              <div className="row" style={{marginTop:10}}>
+                <span className="faint" style={{fontSize:12}}>Steps: {steps.toLocaleString()}</span>
+                <span className="faint" style={{fontSize:12}}>{Math.round(caloriesBurned)} kcal burned</span>
+              </div>
+            </div>
+          ) : (()=>{
+            const todaysMood = (fitGoals.moodLogs||[]).find(m=>m.date===today);
+            const s = suggestWorkout(today, workoutLogs, {preferredTypes: fitGoals.preferredTypes, intensityPref: fitGoals.intensityPref, mood: todaysMood?.mood, cyclePhase: getCyclePhase(cycleLogs, today)});
+            return <div><div className="row"><b>{s.type}</b><span className="dim">{s.minutes} min</span></div><div className="dim" style={{fontSize:12.5,marginTop:6}}>{s.focus} — suggested, not yet logged.</div></div>;
+          })()}
+        </div>
+
+        <div className="card">
+          <div className="card-title">Today's Schedule</div>
+          <div className="card-sub">Timed items today</div>
+          {todaysTasks.filter(t=>t.time).length===0 ? <EmptyState icon="🗓️" text="No timed events today." /> :
+            todaysTasks.filter(t=>t.time).sort((a,b)=>a.time.localeCompare(b.time)).map(t=>(
+              <div className="row" key={t.id}><span>{t.title}</span><span className="mono dim">{t.time}</span></div>
+            ))}
+        </div>
+
+        <div className="card">
+          <div className="card-title">Grocery Items Needed</div>
+          <div className="card-sub">{groceryNeeded.length} item{groceryNeeded.length===1?'':'s'} still to buy</div>
+          {groceryNeeded.length===0 ? <EmptyState icon="🥬" text="Grocery list is all checked off." /> :
+            groceryNeeded.slice(0,8).map(g=>(
+              <div className="row" key={g.id}><span>{g.name}</span><span className="mono dim">{fmtMoney(g.price)}</span></div>
+            ))}
+          {groceryNeeded.length>8 && <div className="faint" style={{fontSize:11.5,marginTop:6}}>+{groceryNeeded.length-8} more on the Grocery List tab</div>}
+        </div>
+      </div>
+
+      {showSettings && (
+        <Modal title="Settings" onClose={()=>setShowSettings(false)}>
+          <Field label="Morning briefing time">
+            <input type="time" value={settings.morningTime} onChange={e=>setSettings(s=>({...s,morningTime:e.target.value}))} />
+          </Field>
+          <div className="field-row">
+            <Field label="Weight unit">
+              <select value={settings.weightUnit} onChange={e=>setSettings(s=>({...s,weightUnit:e.target.value}))}>
+                <option value="kg">Kilograms (kg)</option>
+                <option value="lb">Pounds (lb)</option>
+              </select>
+            </Field>
+            <Field label="Sex (for BMR calc)">
+              <select value={settings.sex} onChange={e=>setSettings(s=>({...s,sex:e.target.value}))}>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+              </select>
+            </Field>
+          </div>
+          <div className="field-row">
+            <Field label="Height (cm)">
+              <input type="number" value={settings.heightCm} onChange={e=>setSettings(s=>({...s,heightCm:Number(e.target.value)}))} />
+            </Field>
+            <Field label="Age">
+              <input type="number" value={settings.age} onChange={e=>setSettings(s=>({...s,age:Number(e.target.value)}))} />
+            </Field>
+          </div>
+          <Field label="Daily target calories (intake)">
+            <input type="number" value={settings.targetCalories} onChange={e=>setSettings(s=>({...s,targetCalories:Number(e.target.value)}))} />
+          </Field>
+          <button className="btn" style={{width:'100%'}} onClick={()=>setShowSettings(false)}>Done</button>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+/* ============================== FITNESS ============================== */
+function Fitness({settings, setSettings}){
+  const [view, setView] = useState('overview'); // overview | measurements | workouts
+  const [weightLogs, setWeightLogs] = useStored('weightLogs', []);
+  const [workoutLogs, setWorkoutLogs] = useStored('workoutLogs', []);
+  const [meals] = useStored('meals', []);
+  const [fitGoals, setFitGoals] = useStored('fitnessGoals', {targetWeightKg:null, preferredTypes:[], intensityPref:'any', moodLogs:[]});
+  const [cycleLogs] = useStored('cycleLogs', []);
+  const unit = settings.weightUnit || 'kg';
+
+  const today = todayStr();
+  const latestWeightKg = (weightLogs.length ? weightLogs[weightLogs.length-1].weightKg : null);
+  const todaysMeals = (meals||[]).filter(m=>m.date===today);
+  const caloriesEaten = todaysMeals.reduce((s,m)=>s+(Number(m.calories)||0),0);
+  const todaysWorkout = (workoutLogs||[]).find(w=>w.date===today);
+  const activityCal = todaysWorkout ? Number(todaysWorkout.calories||0) : 0;
+  const restingCal = bmr(latestWeightKg||60, settings.heightCm, settings.age, settings.sex);
+  const totalBurn = restingCal + activityCal;
+  const deficit = totalBurn - caloriesEaten;
+  const todaysMood = (fitGoals.moodLogs||[]).find(m=>m.date===today);
+  const cyclePhase = getCyclePhase(cycleLogs, today);
+  const phaseLabels = {menstrual:'Menstrual — keep it gentle', follicular:'Follicular — energy building, good for intensity', ovulation:'Ovulation — peak energy, great for strength/HIIT', luteal:'Luteal — moderate, wind it down a bit'};
+
+  const [showGoals, setShowGoals] = useState(false);
+  const [goalForm, setGoalForm] = useState({targetWeight: fitGoals.targetWeightKg ? (unit==='kg'?fitGoals.targetWeightKg:kgToLb(fitGoals.targetWeightKg)).toFixed(1) : '', preferredTypes: fitGoals.preferredTypes||[], intensityPref: fitGoals.intensityPref||'any'});
+  const [moodForm, setMoodForm] = useState({mood: todaysMood?.mood || 3, note: todaysMood?.note || ''});
+
+  useEffect(()=>{
+    setGoalForm({targetWeight: fitGoals.targetWeightKg ? (unit==='kg'?fitGoals.targetWeightKg:kgToLb(fitGoals.targetWeightKg)).toFixed(1) : '', preferredTypes: fitGoals.preferredTypes||[], intensityPref: fitGoals.intensityPref||'any'});
+  },[fitGoals, unit, showGoals]);
+
+  const saveGoals = ()=>{
+    const kg = goalForm.targetWeight ? (unit==='kg'?Number(goalForm.targetWeight):lbToKg(Number(goalForm.targetWeight))) : null;
+    setFitGoals(g=>({...g, targetWeightKg:kg, preferredTypes:goalForm.preferredTypes, intensityPref:goalForm.intensityPref}));
+    setShowGoals(false);
+  };
+  const saveMood = ()=>{
+    setFitGoals(g=>({...g, moodLogs:[...(g.moodLogs||[]).filter(m=>m.date!==today), {date:today, mood:Number(moodForm.mood), note:moodForm.note}]}));
+  };
+  const togglePreferredType = (t)=>{
+    setGoalForm(f=> f.preferredTypes.includes(t) ? {...f, preferredTypes:f.preferredTypes.filter(x=>x!==t)} : {...f, preferredTypes:[...f.preferredTypes, t]});
+  };
+
+  const dispW = (kg)=> kg==null?null:(unit==='kg'? kg : kgToLb(kg));
+  const weightToGo = (latestWeightKg!=null && fitGoals.targetWeightKg!=null) ? (latestWeightKg - fitGoals.targetWeightKg) : null;
+
+  return (
+    <div>
+      <div className="page-head">
+        <div className="row" style={{alignItems:'flex-start'}}>
+          <div>
+            <div className="page-eyebrow">02 — Strong, Curvy, Lean</div>
+            <h1 className="page-title">Fitness</h1>
+            <p className="page-desc">Track your body, your movement, and let your plan adapt to you.</p>
+          </div>
+          <button className="btn-ghost btn-sm" onClick={()=>setShowGoals(true)}>⚙ Goal & Workout Preferences</button>
+        </div>
+      </div>
+
+      <div className="tabs-inline">
+        {['overview','measurements','workouts'].map(v=>(
+          <button key={v} className={"tab-chip"+(view===v?' active':'')} onClick={()=>setView(v)}>{v==='overview'?'Overview':v==='measurements'?'Weight & Measurements':'Workouts & Steps'}</button>
+        ))}
+      </div>
+
+      {view==='overview' && (
+        <div>
+          <div className="grid grid-4" style={{marginBottom:16}}>
+            <div className="card"><div className="stat-num">{Math.round(restingCal)}</div><div className="stat-label">Resting Burn (BMR)</div></div>
+            <div className="card"><div className="stat-num" style={{color:'var(--rose)'}}>{Math.round(activityCal)}</div><div className="stat-label">Activity Burn Today</div></div>
+            <div className="card"><div className="stat-num" style={{color:'var(--sage)'}}>{Math.round(caloriesEaten)}</div><div className="stat-label">Calories Eaten Today</div></div>
+            <div className="card">
+              <div className="stat-num" style={{color: deficit>=0?'var(--sage)':'var(--danger)'}}>{deficit>=0?'-':'+'}{Math.abs(Math.round(deficit))}</div>
+              <div className="stat-label">{deficit>=0?'Deficit':'Surplus'} Today</div>
+            </div>
+          </div>
+
+          {cyclePhase && (
+            <div className="card-flat" style={{marginBottom:16}}>
+              <div className="row"><span className="dim" style={{fontSize:12.5}}>Cycle phase today</span><span className="pill pill-rose">{cyclePhase[0].toUpperCase()+cyclePhase.slice(1)}</span></div>
+              <div className="faint" style={{fontSize:11.5,marginTop:4}}>{phaseLabels[cyclePhase]} — from your Wellness cycle tracker.</div>
+            </div>
+          )}
+
+          <div className="two-col" style={{marginBottom:16}}>
+            <div className="card">
+              <div className="card-title">Goal Weight</div>
+              {fitGoals.targetWeightKg==null ? (
+                <EmptyState icon="🎯" text="Set a target weight from Goal & Workout Preferences." />
+              ) : (
+                <div>
+                  <div className="grid grid-3">
+                    <div><div className="stat-num" style={{fontSize:22}}>{dispW(latestWeightKg)?.toFixed(1) ?? '—'}</div><div className="stat-label">Current ({unit})</div></div>
+                    <div><div className="stat-num" style={{fontSize:22, color:'var(--gold)'}}>{dispW(fitGoals.targetWeightKg).toFixed(1)}</div><div className="stat-label">Target ({unit})</div></div>
+                    <div><div className="stat-num" style={{fontSize:22, color:'var(--rose)'}}>{weightToGo!=null ? (Math.abs(dispW(weightToGo)).toFixed(1)) : '—'}</div><div className="stat-label">{weightToGo>0?'To Lose':'To Gain'} ({unit})</div></div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="card">
+              <div className="card-title">How are you feeling about yourself today?</div>
+              <div style={{display:'flex',gap:6,marginBottom:10}}>
+                {[1,2,3,4,5].map(n=>(
+                  <button key={n} onClick={()=>setMoodForm(f=>({...f,mood:n}))}
+                    style={{flex:1,padding:'8px 0',borderRadius:8,border:'1px solid var(--border)',
+                      background: moodForm.mood===n?'var(--gold)':'var(--surface)', color: moodForm.mood===n?'#FFFFFF':'var(--text-dim)', fontSize:16}}>
+                    {['😞','😕','😐','🙂','💖'][n-1]}
+                  </button>
+                ))}
+              </div>
+              <textarea rows="2" placeholder="Optional note about today..." value={moodForm.note} onChange={e=>setMoodForm(f=>({...f,note:e.target.value}))} />
+              <button className="btn btn-sm" style={{marginTop:8}} onClick={saveMood}>Save Today's Check-in</button>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-title">Today's Suggested Workout</div>
+            <div className="card-sub">Built from your logs, preferences, cycle phase, and how you're feeling — structured for strength with shape: glutes, lean muscle, cardio conditioning.</div>
+            {(()=>{ const s = suggestWorkout(today, workoutLogs, {preferredTypes: fitGoals.preferredTypes, intensityPref: fitGoals.intensityPref, mood: todaysMood?.mood, cyclePhase});
+              return (
+                <div>
+                  <div className="row"><b>{s.type}</b><div style={{display:'flex',gap:6}}><span className="pill pill-gold">{s.intensity}</span><span className="pill pill-gold">{s.minutes} min</span></div></div>
+                  <div className="dim" style={{fontSize:13, margin:'8px 0 10px'}}>{s.focus}</div>
+                  <ul style={{margin:0,paddingLeft:18,fontSize:13.5, color:'var(--text)'}}>
+                    {s.exercises.map((ex,i)=><li key={i} style={{marginBottom:4}}>{ex}</li>)}
+                  </ul>
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      )}
+
+      {view==='measurements' && <MeasurementsView weightLogs={weightLogs} setWeightLogs={setWeightLogs} unit={unit} setSettings={setSettings} />}
+      {view==='workouts' && <WorkoutsView workoutLogs={workoutLogs} setWorkoutLogs={setWorkoutLogs} latestWeightKg={latestWeightKg} />}
+
+      {showGoals && (
+        <Modal title="Goal & Workout Preferences" onClose={()=>setShowGoals(false)}>
+          <Field label={`Target weight (${unit})`}>
+            <input type="number" step="0.1" value={goalForm.targetWeight} onChange={e=>setGoalForm(f=>({...f,targetWeight:e.target.value}))} placeholder="e.g. 58" />
+          </Field>
+          <Field label="Workout types you want in your rotation (leave all unchecked to let the plan choose freely)">
+            <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
+              {ALL_WORKOUT_TYPES.map(t=>(
+                <button key={t} type="button" onClick={()=>togglePreferredType(t)}
+                  className={"tab-chip"+(goalForm.preferredTypes.includes(t)?' active':'')}>{t}</button>
+              ))}
+            </div>
+          </Field>
+          <Field label="Preferred intensity">
+            <select value={goalForm.intensityPref} onChange={e=>setGoalForm(f=>({...f,intensityPref:e.target.value}))}>
+              <option value="any">Any — let the plan decide</option>
+              <option value="low">Low intensity (walking, yoga, pilates, swimming-easy)</option>
+              <option value="moderate">Moderate intensity</option>
+              <option value="high">High intensity</option>
+            </select>
+          </Field>
+          <button className="btn" style={{width:'100%'}} onClick={saveGoals}>Save</button>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function MeasurementsView({weightLogs, setWeightLogs, unit, setSettings}){
+  const [showAdd, setShowAdd] = useState(false);
+  const [range, setRange] = useState('monthly'); // monthly | yearly
+  const [form, setForm] = useState({date:todayStr(), weight:'', waist:'', hips:'', chest:'', thigh:'', arm:''});
+
+  const save = ()=>{
+    if(!form.weight) return;
+    const weightKg = unit==='kg' ? Number(form.weight) : lbToKg(Number(form.weight));
+    const entry = { id:uid(), date:form.date, weightKg,
+      waistCm: form.waist? (unit==='kg'?Number(form.waist):inToCm(Number(form.waist))) : null,
+      hipsCm: form.hips? (unit==='kg'?Number(form.hips):inToCm(Number(form.hips))) : null,
+      chestCm: form.chest? (unit==='kg'?Number(form.chest):inToCm(Number(form.chest))) : null,
+      thighCm: form.thigh? (unit==='kg'?Number(form.thigh):inToCm(Number(form.thigh))) : null,
+      armCm: form.arm? (unit==='kg'?Number(form.arm):inToCm(Number(form.arm))) : null,
+    };
+    setWeightLogs(logs=> [...logs.filter(l=>l.date!==form.date), entry].sort((a,b)=>a.date.localeCompare(b.date)));
+    setShowAdd(false);
+    setForm({date:todayStr(), weight:'', waist:'', hips:'', chest:'', thigh:'', arm:''});
+  };
+
+  const now = phNow();
+  const chartData = useMemo(()=>{
+    if(range==='monthly'){
+      const y=now.getFullYear(), m=now.getMonth();
+      const dim = daysInMonth(y,m);
+      return Array.from({length:dim},(_,i)=>{
+        const iso = new Date(y,m,i+1).toISOString().slice(0,10);
+        const log = weightLogs.find(l=>l.date===iso);
+        const w = log ? (unit==='kg'?log.weightKg:kgToLb(log.weightKg)) : null;
+        return {x:String(i+1), y:w};
+      });
+    } else {
+      const y = now.getFullYear();
+      return Array.from({length:12},(_,m)=>{
+        const monthLogs = weightLogs.filter(l=> l.date.slice(0,4)===String(y) && Number(l.date.slice(5,7))-1===m);
+        if(monthLogs.length===0) return {x:monthNames[m], y:null};
+        const avg = monthLogs.reduce((s,l)=>s+l.weightKg,0)/monthLogs.length;
+        return {x:monthNames[m], y: unit==='kg'?avg:kgToLb(avg)};
+      });
+    }
+  },[weightLogs, range, unit]);
+
+  const latest = weightLogs[weightLogs.length-1];
+  const disp = (kg)=> kg==null?'—':(unit==='kg'? kg.toFixed(1)+' kg' : kgToLb(kg).toFixed(1)+' lb');
+  const dispCm = (cm)=> cm==null?'—':(unit==='kg'? cm.toFixed(1)+' cm' : cmToIn(cm).toFixed(1)+' in');
+
+  return (
+    <div>
+      <div className="row" style={{marginBottom:14}}>
+        <div className="tabs-inline" style={{marginBottom:0}}>
+          <button className={"tab-chip"+(range==='monthly'?' active':'')} onClick={()=>setRange('monthly')}>Monthly View</button>
+          <button className={"tab-chip"+(range==='yearly'?' active':'')} onClick={()=>setRange('yearly')}>Yearly View</button>
+        </div>
+        <button className="btn btn-sm" onClick={()=>setShowAdd(true)}>+ Log Entry</button>
+      </div>
+
+      <div className="grid grid-4" style={{marginBottom:16}}>
+        <div className="card"><div className="stat-num">{latest?disp(latest.weightKg):'—'}</div><div className="stat-label">Latest Weight</div></div>
+        <div className="card"><div className="stat-num">{latest?dispCm(latest.waistCm):'—'}</div><div className="stat-label">Waist</div></div>
+        <div className="card"><div className="stat-num">{latest?dispCm(latest.hipsCm):'—'}</div><div className="stat-label">Hips</div></div>
+        <div className="card"><div className="stat-num">{latest?fmtDateShort(latest.date):'—'}</div><div className="stat-label">Last Logged</div></div>
+      </div>
+
+      <div className="card" style={{marginBottom:16}}>
+        <div className="card-title">Weight Trend ({unit})</div>
+        <div className="card-sub">{range==='monthly'?now.toLocaleDateString('en-US',{month:'long',year:'numeric'}):now.getFullYear()}</div>
+        <SimpleLineChart points={chartData} color="var(--rose)" />
+      </div>
+
+      <div className="card">
+        <div className="card-title">Log History</div>
+        <div style={{overflowX:"auto"}}>
+        <table>
+          <thead><tr><th>Date</th><th>Weight</th><th>Waist</th><th>Hips</th><th>Chest</th><th>Thigh</th><th>Arm</th></tr></thead>
+          <tbody>
+            {[...weightLogs].reverse().slice(0,20).map(l=>(
+              <tr key={l.id}><td>{fmtDateShort(l.date)}</td><td className="mono">{disp(l.weightKg)}</td><td className="mono">{dispCm(l.waistCm)}</td><td className="mono">{dispCm(l.hipsCm)}</td><td className="mono">{dispCm(l.chestCm)}</td><td className="mono">{dispCm(l.thighCm)}</td><td className="mono">{dispCm(l.armCm)}</td></tr>
+            ))}
+            {weightLogs.length===0 && <tr><td colSpan="7"><EmptyState icon="📏" text="No entries yet." /></td></tr>}
+          </tbody>
+        </table>
+        </div>
+      </div>
+
+      {showAdd && (
+        <Modal title="Log Weight & Measurements" onClose={()=>setShowAdd(false)}>
+          <Field label="Date"><input type="date" value={form.date} onChange={e=>setForm({...form,date:e.target.value})} /></Field>
+          <Field label={`Weight (${unit})`}><input type="number" step="0.1" value={form.weight} onChange={e=>setForm({...form,weight:e.target.value})} /></Field>
+          <div className="field-row">
+            <Field label={`Waist (${unit==='kg'?'cm':'in'})`}><input type="number" step="0.1" value={form.waist} onChange={e=>setForm({...form,waist:e.target.value})} /></Field>
+            <Field label={`Hips (${unit==='kg'?'cm':'in'})`}><input type="number" step="0.1" value={form.hips} onChange={e=>setForm({...form,hips:e.target.value})} /></Field>
+          </div>
+          <div className="field-row">
+            <Field label={`Chest (${unit==='kg'?'cm':'in'})`}><input type="number" step="0.1" value={form.chest} onChange={e=>setForm({...form,chest:e.target.value})} /></Field>
+            <Field label={`Thigh (${unit==='kg'?'cm':'in'})`}><input type="number" step="0.1" value={form.thigh} onChange={e=>setForm({...form,thigh:e.target.value})} /></Field>
+          </div>
+          <Field label={`Arm (${unit==='kg'?'cm':'in'})`}><input type="number" step="0.1" value={form.arm} onChange={e=>setForm({...form,arm:e.target.value})} /></Field>
+          <button className="btn" style={{width:'100%'}} onClick={save}>Save Entry</button>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function WorkoutsView({workoutLogs, setWorkoutLogs, latestWeightKg}){
+  const [showAdd, setShowAdd] = useState(false);
+  const [form, setForm] = useState({date:todayStr(), type:'Glutes & Legs', minutes:45, steps:'', notes:'', manualCalories:''});
+
+  const save = ()=>{
+    const met = MET[form.type]||4;
+    const activityCal = caloriesFromMET(met, latestWeightKg||60, Number(form.minutes||0));
+    const stepsCal = caloriesFromSteps(Number(form.steps||0), latestWeightKg||60);
+    const calories = form.manualCalories ? Number(form.manualCalories) : (activityCal+stepsCal);
+    const entry = {id:uid(), date:form.date, type:form.type, minutes:Number(form.minutes||0), steps:Number(form.steps||0), calories, notes:form.notes, liked:null};
+    setWorkoutLogs(logs=> [...logs.filter(l=>l.date!==form.date), entry].sort((a,b)=>a.date.localeCompare(b.date)));
+    setShowAdd(false);
+    setForm({date:todayStr(), type:'Glutes & Legs', minutes:45, steps:'', notes:'', manualCalories:''});
+  };
+  const setLiked = (id, liked)=> setWorkoutLogs(logs=>logs.map(l=> l.id===id ? {...l, liked: l.liked===liked ? null : liked} : l));
+
+  const last14 = useMemo(()=>{
+    return Array.from({length:14},(_,i)=>{
+      const iso = isoOffset(-13+i);
+      const log = workoutLogs.find(l=>l.date===iso);
+      return {label: iso.slice(5), value: log? log.calories:0};
+    });
+  },[workoutLogs]);
+
+  return (
+    <div>
+      <div className="row" style={{marginBottom:14}}>
+        <div className="card-sub" style={{margin:0}}>Last 14 days · rate a workout and it shapes what's suggested next</div>
+        <button className="btn btn-sm" onClick={()=>setShowAdd(true)}>+ Log Workout / Steps</button>
+      </div>
+      <div className="card" style={{marginBottom:16}}>
+        <div className="card-title">Calories Burned — Last 14 Days</div>
+        <SimpleBarChart data={last14} color="var(--gold)" unit=" kcal" />
+      </div>
+      <div className="card">
+        <div className="card-title">Workout Log</div>
+        <div style={{overflowX:"auto"}}>
+        <table>
+          <thead><tr><th>Date</th><th>Type</th><th>Duration</th><th>Steps</th><th>Calories</th><th>Liked it?</th><th></th></tr></thead>
+          <tbody>
+            {[...workoutLogs].reverse().map(l=>(
+              <tr key={l.id}>
+                <td>{fmtDateShort(l.date)}</td><td>{l.type}</td><td className="mono">{l.minutes}m</td>
+                <td className="mono">{(l.steps||0).toLocaleString()}</td><td className="mono">{Math.round(l.calories)}</td>
+                <td>
+                  <div style={{display:'flex',gap:4}}>
+                    <button className="btn-icon" style={l.liked===true?{color:'var(--sage)',borderColor:'#425448'}:{}} onClick={()=>setLiked(l.id,true)}>👍</button>
+                    <button className="btn-icon" style={l.liked===false?{color:'var(--danger)',borderColor:'#5c3530'}:{}} onClick={()=>setLiked(l.id,false)}>👎</button>
+                  </div>
+                </td>
+                <td><button className="btn-icon" onClick={()=>setWorkoutLogs(ls=>ls.filter(x=>x.id!==l.id))}>✕</button></td>
+              </tr>
+            ))}
+            {workoutLogs.length===0 && <tr><td colSpan="7"><EmptyState icon="🏋️" text="No workouts logged yet." /></td></tr>}
+          </tbody>
+        </table>
+        </div>
+      </div>
+
+      {showAdd && (
+        <Modal title="Log Workout & Steps" onClose={()=>setShowAdd(false)}>
+          <Field label="Date"><input type="date" value={form.date} onChange={e=>setForm({...form,date:e.target.value})} /></Field>
+          <Field label="Workout Type">
+            <select value={form.type} onChange={e=>setForm({...form,type:e.target.value})}>
+              {Object.keys(MET).map(k=><option key={k} value={k}>{k}</option>)}
+            </select>
+          </Field>
+          <div className="field-row">
+            <Field label="Duration (min)"><input type="number" value={form.minutes} onChange={e=>setForm({...form,minutes:e.target.value})} /></Field>
+            <Field label="Steps"><input type="number" value={form.steps} onChange={e=>setForm({...form,steps:e.target.value})} /></Field>
+          </div>
+          <Field label="Manual calories override (optional)"><input type="number" value={form.manualCalories} onChange={e=>setForm({...form,manualCalories:e.target.value})} placeholder="Leave blank to auto-calculate" /></Field>
+          <Field label="Notes"><textarea rows="2" value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} /></Field>
+          <button className="btn" style={{width:'100%'}} onClick={save}>Save</button>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+/* ============================== NUTRITION ============================== */
+const SERVING_UNITS = ['g','mg','kg','ml','L','cup','tbsp','tsp','oz','piece(s)','slice(s)','serving(s)'];
+
+function Nutrition({settings, setSettings}){
+  const [meals, setMeals] = useStored('meals', []);
+  const [view, setView] = useState('daily');
+  const [selDate, setSelDate] = useState(todayStr());
+  const [showAdd, setShowAdd] = useState(false);
+  const [form, setForm] = useState({name:'', calories:'', amount:'', unit:'g', protein:'', carbs:'', fat:'', mealType:'Breakfast'});
+
+  const target = settings.targetCalories || 1600;
+
+  const save = ()=>{
+    if(!form.name || !form.calories) return;
+    const entry = {id:uid(), date:selDate, name:form.name, calories:Number(form.calories), amount:form.amount, unit:form.unit,
+      protein:Number(form.protein||0), carbs:Number(form.carbs||0), fat:Number(form.fat||0), mealType:form.mealType};
+    setMeals(m=>[...m, entry]);
+    setShowAdd(false);
+    setForm({name:'', calories:'', amount:'', unit:'g', protein:'', carbs:'', fat:'', mealType:'Breakfast'});
+  };
+
+  const dayMeals = meals.filter(m=>m.date===selDate);
+  const dayTotal = dayMeals.reduce((s,m)=>s+m.calories,0);
+
+  const wDates = weekDates(selDate);
+  const weekTotals = wDates.map(d=>({label:dowNames[new Date(d+'T00:00:00').getDay()], value: meals.filter(m=>m.date===d).reduce((s,m)=>s+m.calories,0)}));
+
+  return (
+    <div>
+      <div className="page-head">
+        <div className="row" style={{alignItems:'flex-start'}}>
+          <div>
+            <div className="page-eyebrow">03 — Fuel</div>
+            <h1 className="page-title">Nutrition</h1>
+            <p className="page-desc">Track meals, hit your targets, know your servings.</p>
+          </div>
+          <button className="btn btn-sm" onClick={()=>setShowAdd(true)}>+ Log Meal</button>
+        </div>
+      </div>
+
+      <div className="tabs-inline">
+        <button className={"tab-chip"+(view==='daily'?' active':'')} onClick={()=>setView('daily')}>Daily View</button>
+        <button className={"tab-chip"+(view==='weekly'?' active':'')} onClick={()=>setView('weekly')}>Weekly View</button>
+      </div>
+
+      {view==='daily' && (
+        <div>
+          <div className="row" style={{marginBottom:14}}>
+            <input type="date" style={{width:180}} value={selDate} onChange={e=>setSelDate(e.target.value)} />
+          </div>
+          <div className="grid grid-3" style={{marginBottom:16}}>
+            <div className="card"><div className="stat-num">{Math.round(dayTotal)}</div><div className="stat-label">Calories Eaten</div></div>
+            <div className="card"><div className="stat-num" style={{color:'var(--gold)'}}>{target}</div><div className="stat-label">Target Calories</div></div>
+            <div className="card">
+              <div className="stat-num" style={{color: dayTotal<=target?'var(--sage)':'var(--danger)'}}>{Math.abs(target-dayTotal).toFixed(0)}</div>
+              <div className="stat-label">{dayTotal<=target?'Remaining':'Over Target'}</div>
+              <ProgressBar pct={(dayTotal/target)*100} color={dayTotal<=target?'var(--sage)':'var(--danger)'} />
+            </div>
+          </div>
+          <div className="card">
+            <div className="card-title">Meals — {fmtDate(selDate)}</div>
+            {['Breakfast','Lunch','Dinner','Snack'].map(mt=>{
+              const items = dayMeals.filter(m=>m.mealType===mt);
+              if(items.length===0) return null;
+              return (
+                <div key={mt} style={{marginBottom:10}}>
+                  <div className="faint" style={{fontSize:11,textTransform:'uppercase',letterSpacing:1,margin:'10px 0 4px'}}>{mt}</div>
+                  {items.map(m=>(
+                    <div className="row" key={m.id}>
+                      <div><div>{m.name}</div><div className="cl-meta">{m.amount} {m.unit}</div></div>
+                      <div style={{display:'flex',alignItems:'center',gap:8}}>
+                        <span className="mono">{m.calories} kcal</span>
+                        <button className="btn-icon" onClick={()=>setMeals(ms=>ms.filter(x=>x.id!==m.id))}>✕</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+            {dayMeals.length===0 && <EmptyState icon="🍽️" text="No meals logged for this day." />}
+          </div>
+        </div>
+      )}
+
+      {view==='weekly' && (
+        <div>
+          <div className="card" style={{marginBottom:16}}>
+            <div className="card-title">Calories This Week</div>
+            <div className="card-sub">Target: {target} kcal/day</div>
+            <SimpleBarChart data={weekTotals} color="var(--sage)" unit=" kcal" />
+          </div>
+          <div className="grid grid-2">
+            {wDates.map(d=>{
+              const dm = meals.filter(m=>m.date===d);
+              const tot = dm.reduce((s,m)=>s+m.calories,0);
+              return (
+                <div className="card-flat" key={d}>
+                  <div className="row"><b>{fmtDateShort(d)}</b><span className="mono" style={{color: tot<=target?'var(--sage)':'var(--danger)'}}>{tot} kcal</span></div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {showAdd && (
+        <Modal title="Log a Meal" onClose={()=>setShowAdd(false)}>
+          <Field label="Meal Type">
+            <select value={form.mealType} onChange={e=>setForm({...form,mealType:e.target.value})}>
+              <option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option>
+            </select>
+          </Field>
+          <Field label="Food name"><input type="text" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="e.g. Grilled chicken breast" /></Field>
+          <div className="field-row">
+            <Field label="Serving amount"><input type="number" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} /></Field>
+            <Field label="Unit">
+              <select value={form.unit} onChange={e=>setForm({...form,unit:e.target.value})}>
+                {SERVING_UNITS.map(u=><option key={u} value={u}>{u}</option>)}
+              </select>
+            </Field>
+          </div>
+          <Field label="Calories"><input type="number" value={form.calories} onChange={e=>setForm({...form,calories:e.target.value})} /></Field>
+          <div className="field-row">
+            <Field label="Protein (g)"><input type="number" value={form.protein} onChange={e=>setForm({...form,protein:e.target.value})} /></Field>
+            <Field label="Carbs (g)"><input type="number" value={form.carbs} onChange={e=>setForm({...form,carbs:e.target.value})} /></Field>
+            <Field label="Fat (g)"><input type="number" value={form.fat} onChange={e=>setForm({...form,fat:e.target.value})} /></Field>
+          </div>
+          <button className="btn" style={{width:'100%'}} onClick={save}>Save Meal</button>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+/* ============================== FINANCE ============================== */
+function Finance(){
+  const [view, setView] = useState('cashflow'); // cashflow | attendance
+  const [accounts, setAccounts] = useStored('accounts', [{id:uid(), name:'Cash'},{id:uid(), name:'Main Bank Account'}]);
+  const [transactions, setTransactions] = useStored('transactions', []); // {id,date,type:income/expense,category,amount,account,note}
+  const [payables, setPayables] = useStored('payables', []); // {id,name,amount,dueDate,paid,account}
+  const [budget, setBudget] = useStored('budget', {});
+
+  const [showTx, setShowTx] = useState(false);
+  const [showPayable, setShowPayable] = useState(false);
+  const [showAccount, setShowAccount] = useState(false);
+  const [editingTxId, setEditingTxId] = useState(null);
+  const [editingPayableId, setEditingPayableId] = useState(null);
+  const [editingAccountId, setEditingAccountId] = useState(null);
+
+  const blankTxForm = {date:todayStr(), type:'expense', category:'', amount:'', account: accounts[0]?.id||'', note:''};
+  const blankPayForm = {name:'', amount:'', dueDate:todayStr(), account: accounts[0]?.id||'', recurring:'none'};
+  const [txForm, setTxForm] = useState(blankTxForm);
+  const [payForm, setPayForm] = useState(blankPayForm);
+  const [accForm, setAccForm] = useState('');
+
+  const income = transactions.filter(t=>t.type==='income').reduce((s,t)=>s+Number(t.amount),0);
+  const expense = transactions.filter(t=>t.type==='expense').reduce((s,t)=>s+Number(t.amount),0);
+  const accountName = (id)=> accounts.find(a=>a.id===id)?.name || '—';
+
+  const openAddTx = ()=>{ setEditingTxId(null); setTxForm({...blankTxForm, account:accounts[0]?.id||''}); setShowTx(true); };
+  const openEditTx = (t)=>{ setEditingTxId(t.id); setTxForm({date:t.date, type:t.type, category:t.category, amount:String(t.amount), account:t.account, note:t.note||''}); setShowTx(true); };
+  const saveTx = ()=>{
+    if(!txForm.amount || !txForm.category) return;
+    if(editingTxId){
+      setTransactions(ts=>ts.map(x=> x.id===editingTxId ? {...txForm, id:editingTxId, amount:Number(txForm.amount)} : x));
+    } else {
+      setTransactions(ts=>[...ts, {...txForm, id:uid(), amount:Number(txForm.amount)}]);
+    }
+    setShowTx(false);
+    setEditingTxId(null);
+    setTxForm(blankTxForm);
+  };
+
+  const openAddPayable = ()=>{ setEditingPayableId(null); setPayForm({...blankPayForm, account:accounts[0]?.id||''}); setShowPayable(true); };
+  const openEditPayable = (p)=>{ setEditingPayableId(p.id); setPayForm({name:p.name, amount:String(p.amount), dueDate:p.dueDate, account:p.account, recurring:'none'}); setShowPayable(true); };
+  const savePayable = ()=>{
+    if(!payForm.name || !payForm.amount) return;
+    if(editingPayableId){
+      setPayables(ps=>ps.map(x=> x.id===editingPayableId ? {...x, name:payForm.name, amount:Number(payForm.amount), dueDate:payForm.dueDate, account:payForm.account} : x));
+      setShowPayable(false);
+      setEditingPayableId(null);
+      setPayForm(blankPayForm);
+      return;
+    }
+    const seriesId = payForm.recurring!=='none' ? uid() : null;
+    const dates = payForm.recurring!=='none' ? generateRecurringDates(payForm.dueDate, payForm.recurring) : [payForm.dueDate];
+    const newPayables = dates.map(d=>({id:uid(), seriesId, name:payForm.name, amount:Number(payForm.amount), dueDate:d, account:payForm.account, paid:false}));
+    setPayables(ps=>[...ps, ...newPayables]);
+    setShowPayable(false);
+    setPayForm(blankPayForm);
+  };
+  const removePayableSeries = (seriesId)=> setPayables(ps=>ps.filter(p=>p.seriesId!==seriesId));
+  const openAddAccount = ()=>{ setEditingAccountId(null); setAccForm(''); setShowAccount(true); };
+  const openEditAccount = (a)=>{ setEditingAccountId(a.id); setAccForm(a.name); setShowAccount(true); };
+  const saveAccount = ()=>{
+    if(!accForm.trim()) return;
+    if(editingAccountId){
+      setAccounts(a=>a.map(x=> x.id===editingAccountId ? {...x, name:accForm.trim()} : x));
+    } else {
+      setAccounts(a=>[...a, {id:uid(), name:accForm.trim()}]);
+    }
+    setAccForm('');
+    setEditingAccountId(null);
+    setShowAccount(false);
+  };
+  const removeAccount = (id)=> setAccounts(a=>a.filter(x=>x.id!==id));
+
+  return (
+    <div>
+      <div className="page-head">
+        <div className="page-eyebrow">04 — Money</div>
+        <h1 className="page-title">Finance</h1>
+        <p className="page-desc">Payables, income, expenses, budgets, and work attendance — all reconciled.</p>
+      </div>
+
+      <div className="tabs-inline">
+        <button className={"tab-chip"+(view==='cashflow'?' active':'')} onClick={()=>setView('cashflow')}>Cash Flow</button>
+        <button className={"tab-chip"+(view==='attendance'?' active':'')} onClick={()=>setView('attendance')}>Attendance & Salary</button>
+      </div>
+
+      {view==='cashflow' && (
+        <div>
+          <div className="grid grid-4" style={{marginBottom:16}}>
+            <div className="card"><div className="stat-num" style={{color:'var(--sage)'}}>{fmtMoney(income)}</div><div className="stat-label">Total Income</div></div>
+            <div className="card"><div className="stat-num" style={{color:'var(--danger)'}}>{fmtMoney(expense)}</div><div className="stat-label">Total Expenses</div></div>
+            <div className="card"><div className="stat-num">{fmtMoney(income-expense)}</div><div className="stat-label">Net</div></div>
+            <div className="card"><div className="stat-num" style={{color:'var(--rust)'}}>{fmtMoney(payables.filter(p=>!p.paid).reduce((s,p)=>s+p.amount,0))}</div><div className="stat-label">Unpaid Payables</div></div>
+          </div>
+
+          <div className="two-col" style={{marginBottom:16}}>
+            <div className="card">
+              <div className="row"><div className="card-title" style={{marginBottom:0}}>Payables & Income</div><div style={{display:'flex',gap:6}}><button className="btn-ghost btn-sm" onClick={openAddAccount}>+ Account</button><button className="btn btn-sm" onClick={openAddPayable}>+ Payable</button></div></div>
+              <div className="hairline"></div>
+              {payables.length===0 ? <EmptyState icon="📋" text="No payables yet." /> : payables.map(p=>(
+                <div className="checklist-item" key={p.id}>
+                  <input type="checkbox" checked={p.paid} onChange={()=>setPayables(ps=>ps.map(x=>x.id===p.id?{...x,paid:!x.paid}:x))} />
+                  <div style={{flex:1}}>
+                    <div className={"cl-title"+(p.paid?' strike':'')}>{p.name} {p.seriesId && <span className="pill" style={{marginLeft:6,fontSize:10}}>↻ recurring</span>}</div>
+                    <div className="cl-meta">Due {fmtDateShort(p.dueDate)} · {accountName(p.account)}</div>
+                  </div>
+                  <span className="mono">{fmtMoney(p.amount)}</span>
+                  <div style={{display:'flex',gap:4}}>
+                    <button className="btn-icon" onClick={()=>openEditPayable(p)}>✎</button>
+                    <button className="btn-icon" onClick={()=> p.seriesId ? removePayableSeries(p.seriesId) : setPayables(ps=>ps.filter(x=>x.id!==p.id))} title={p.seriesId?'Remove entire series':'Remove'}>✕</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="card">
+              <div className="row"><div className="card-title" style={{marginBottom:0}}>Expense & Income Log</div><button className="btn btn-sm" onClick={openAddTx}>+ Entry</button></div>
+              <div className="hairline"></div>
+              {transactions.length===0 ? <EmptyState icon="💳" text="No transactions logged." /> :
+                [...transactions].reverse().slice(0,30).map(t=>(
+                  <div className="row" key={t.id}>
+                    <div><div>{t.category}</div><div className="cl-meta">{fmtDateShort(t.date)} · {accountName(t.account)}</div></div>
+                    <div style={{display:'flex',alignItems:'center',gap:8}}>
+                      <span className="mono" style={{color: t.type==='income'?'var(--sage)':'var(--danger)'}}>{t.type==='income'?'+':'-'}{fmtMoney(t.amount)}</span>
+                      <button className="btn-icon" onClick={()=>openEditTx(t)}>✎</button>
+                      <button className="btn-icon" onClick={()=>setTransactions(ts=>ts.filter(x=>x.id!==t.id))}>✕</button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="row"><div className="card-title" style={{marginBottom:0}}>Accounts</div><button className="btn-ghost btn-sm" onClick={openAddAccount}>+ Account</button></div>
+            <div className="hairline"></div>
+            {accounts.length===0 ? <EmptyState icon="🏦" text="No accounts yet." /> : accounts.map(a=>{
+              const bal = transactions.filter(t=>t.account===a.id).reduce((s,t)=> s + (t.type==='income'?Number(t.amount):-Number(t.amount)),0);
+              return (
+                <div className="row" key={a.id}>
+                  <span>{a.name}</span>
+                  <div style={{display:'flex',alignItems:'center',gap:8}}>
+                    <span className="mono">{fmtMoney(bal)}</span>
+                    <button className="btn-icon" onClick={()=>openEditAccount(a)}>✎</button>
+                    <button className="btn-icon" onClick={()=>removeAccount(a.id)}>✕</button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {view==='attendance' && <AttendanceSalaryView accounts={accounts} />}
+
+      {showTx && (
+        <Modal title={editingTxId?"Edit Transaction":"Log Transaction"} onClose={()=>setShowTx(false)}>
+          <div className="field-row">
+            <Field label="Type"><select value={txForm.type} onChange={e=>setTxForm({...txForm,type:e.target.value})}><option value="expense">Expense</option><option value="income">Income</option></select></Field>
+            <Field label="Date"><input type="date" value={txForm.date} onChange={e=>setTxForm({...txForm,date:e.target.value})} /></Field>
+          </div>
+          <Field label="Category / description"><input type="text" value={txForm.category} onChange={e=>setTxForm({...txForm,category:e.target.value})} placeholder="e.g. Groceries, Freelance payment" /></Field>
+          <Field label="Amount (₱)"><input type="number" value={txForm.amount} onChange={e=>setTxForm({...txForm,amount:e.target.value})} /></Field>
+          <Field label="Account">
+            <select value={txForm.account} onChange={e=>setTxForm({...txForm,account:e.target.value})}>
+              {accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+          </Field>
+          <Field label="Note"><input type="text" value={txForm.note} onChange={e=>setTxForm({...txForm,note:e.target.value})} /></Field>
+          <button className="btn" style={{width:'100%'}} onClick={saveTx}>{editingTxId?'Save Changes':'Save Transaction'}</button>
+        </Modal>
+      )}
+
+      {showPayable && (
+        <Modal title={editingPayableId?"Edit Payable":"Add Payable"} onClose={()=>setShowPayable(false)}>
+          <Field label="Name"><input type="text" value={payForm.name} onChange={e=>setPayForm({...payForm,name:e.target.value})} placeholder="e.g. Electricity bill" /></Field>
+          <div className="field-row">
+            <Field label="Amount (₱)"><input type="number" value={payForm.amount} onChange={e=>setPayForm({...payForm,amount:e.target.value})} /></Field>
+            <Field label="Due date"><input type="date" value={payForm.dueDate} onChange={e=>setPayForm({...payForm,dueDate:e.target.value})} /></Field>
+          </div>
+          <Field label="Pay from account">
+            <select value={payForm.account} onChange={e=>setPayForm({...payForm,account:e.target.value})}>
+              {accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+          </Field>
+          {!editingPayableId && (
+            <Field label="Repeat">
+              <select value={payForm.recurring} onChange={e=>setPayForm({...payForm,recurring:e.target.value})}>
+                <option value="none">Does not repeat</option>
+                <option value="weekly">Weekly (next 12 weeks)</option>
+                <option value="monthly">Monthly (next 12 months)</option>
+                <option value="yearly">Yearly (next 5 years)</option>
+              </select>
+            </Field>
+          )}
+          <button className="btn" style={{width:'100%'}} onClick={savePayable}>{editingPayableId?'Save Changes':'Save Payable'}</button>
+        </Modal>
+      )}
+
+      {showAccount && (
+        <Modal title={editingAccountId?"Edit Account":"Add Account"} onClose={()=>setShowAccount(false)}>
+          <Field label="Account name"><input type="text" value={accForm} onChange={e=>setAccForm(e.target.value)} placeholder="e.g. GCash, BPI Savings" /></Field>
+          <button className="btn" style={{width:'100%'}} onClick={saveAccount}>{editingAccountId?'Save Changes':'Add Account'}</button>
+        </Modal>
+      )}
+
+    </div>
+  );
+}
+
+/* ---- Multi-job attendance & salary with statutory deduction breakdown ---- */
+function isWeekend(dateStr){ const d = new Date(dateStr+'T00:00:00').getDay(); return d===0 || d===6; }
+
+function AttendanceSalaryView({accounts}){
+  const [jobs, setJobs] = useStored('jobs', []); // {id,name,timeIn,timeOut,monthlyRate,workingDaysPerMonth,cutoffs,cutoffsPerMonth,contributionCutoff,payAccount}
+  const [attendance, setAttendance] = useStored('attendance', []); // {id,jobId,date,status,actualTimeIn,actualTimeOut,shortMinutes,note}
+  const [activeJob, setActiveJob] = useState(null);
+  const [showJob, setShowJob] = useState(false);
+  const [editingJobId, setEditingJobId] = useState(null);
+  const [showAttendance, setShowAttendance] = useState(false);
+  const [editingAttendanceId, setEditingAttendanceId] = useState(null);
+  const blankJobForm = {name:'', timeIn:'09:00', timeOut:'18:00', monthlyRate:'', workingDaysPerMonth:22, cutoffs:'1-15, 16-EOM', cutoffsPerMonth:2, contributionCutoff:'both', payAccount: accounts[0]?.id||''};
+  const [jobForm, setJobForm] = useState(blankJobForm);
+  const blankAttForm = {date:todayStr(), status:'present', actualTimeIn:'', actualTimeOut:'', shortMinutes:0, note:''};
+  const [attForm, setAttForm] = useState(blankAttForm);
+
+  useEffect(()=>{ if(!activeJob && jobs.length) setActiveJob(jobs[0].id); },[jobs]);
+  const job = jobs.find(j=>j.id===activeJob);
+
+  const openAddJob = ()=>{ setEditingJobId(null); setJobForm(blankJobForm); setShowJob(true); };
+  const openEditJob = (j)=>{ setEditingJobId(j.id); setJobForm({...blankJobForm, ...j}); setShowJob(true); };
+
+  const saveJob = ()=>{
+    if(!jobForm.name.trim()) return;
+    const clean = {...jobForm, monthlyRate:Number(jobForm.monthlyRate||0), workingDaysPerMonth:Number(jobForm.workingDaysPerMonth||22), cutoffsPerMonth:Number(jobForm.cutoffsPerMonth||2)};
+    if(editingJobId){
+      setJobs(js=>js.map(j=> j.id===editingJobId ? {...clean, id:editingJobId} : j));
+    } else {
+      const id = uid();
+      setJobs(js=>[...js, {...clean, id}]);
+      setActiveJob(id);
+    }
+    setJobForm(blankJobForm);
+    setEditingJobId(null);
+    setShowJob(false);
+  };
+  const removeJob = (id)=>{
+    setJobs(js=>js.filter(j=>j.id!==id));
+    setAttendance(a=>a.filter(x=>x.jobId!==id));
+    if(activeJob===id) setActiveJob(null);
+  };
+
+  // derived rates from monthly rate — daily rate, shift length, hourly rate for no-work-no-pay tardiness
+  const dailyRate = job ? Number(job.monthlyRate||0) / Math.max(1, Number(job.workingDaysPerMonth||22)) : 0;
+  const shiftMinutesRaw = job ? (timeToMinutes(job.timeOut) - timeToMinutes(job.timeIn)) : 480;
+  const shiftMinutes = shiftMinutesRaw!=null && shiftMinutesRaw>0 ? shiftMinutesRaw : (shiftMinutesRaw!=null ? shiftMinutesRaw+1440 : 480);
+  const shiftHours = shiftMinutes>0 ? shiftMinutes/60 : 8;
+  const hourlyRate = shiftHours>0 ? dailyRate/shiftHours : 0;
+
+  const openAddAttendance = ()=>{ setEditingAttendanceId(null); setAttForm(blankAttForm); setShowAttendance(true); };
+  const openEditAttendance = (a)=>{ setEditingAttendanceId(a.id); setAttForm({date:a.date, status:a.status, actualTimeIn:a.actualTimeIn||'', actualTimeOut:a.actualTimeOut||'', shortMinutes:a.shortMinutes||0, note:a.note||''}); setShowAttendance(true); };
+
+  // auto-compute lateness (late time-in) + undertime (early time-out) vs the job's schedule
+  const applyActualTime = (field, value)=>{
+    const next = {...attForm, [field]:value};
+    if(job){
+      const schedIn = timeToMinutes(job.timeIn);
+      const schedOut = timeToMinutes(job.timeOut);
+      const actIn = timeToMinutes(next.actualTimeIn);
+      const actOut = timeToMinutes(next.actualTimeOut);
+      let lateMin = 0, underMin = 0;
+      if(schedIn!=null && actIn!=null && actIn>schedIn) lateMin = actIn-schedIn;
+      if(schedOut!=null && actOut!=null && actOut<schedOut) underMin = schedOut-actOut;
+      const total = lateMin+underMin;
+      next.shortMinutes = total;
+      if(total>0 && next.status!=='absent' && next.status!=='holiday') next.status = 'late';
+      else if(total===0 && next.status==='late') next.status = 'present';
+    }
+    setAttForm(next);
+  };
+
+  const saveAttendance = ()=>{
+    if(!job) return;
+    const entry = {...attForm, shortMinutes:Number(attForm.shortMinutes||0)};
+    if(editingAttendanceId){
+      setAttendance(a=>a.map(x=> x.id===editingAttendanceId ? {...entry, id:editingAttendanceId, jobId:job.id} : x));
+    } else {
+      setAttendance(a=>[...a.filter(x=>!(x.jobId===job.id && x.date===attForm.date)), {...entry, id:uid(), jobId:job.id}]);
+    }
+    setShowAttendance(false);
+    setEditingAttendanceId(null);
+    setAttForm(blankAttForm);
+  };
+
+  const [cutoffStart, setCutoffStart] = useState(todayStr().slice(0,8)+'01');
+  const [cutoffEnd, setCutoffEnd] = useState(todayStr());
+  const jobAttendance = job ? attendance.filter(a=>a.jobId===job.id) : [];
+  const cutoffAttendance = jobAttendance.filter(a=> a.date>=cutoffStart && a.date<=cutoffEnd);
+
+  // Gross Pay: baseline expected pay for every logged day this cutoff
+  const grossPay = job ? cutoffAttendance.length * dailyRate : 0;
+  // Minus Absences and Tardiness: full-day pay lost per absence + DOLE no-work-no-pay minutes for lateness/undertime
+  const absenceTardyDeduction = job ? cutoffAttendance.reduce((sum,a)=>{
+    if(a.status==='absent') return sum + dailyRate;
+    if(a.status==='late') return sum + hourlyRate * (Number(a.shortMinutes||0)/60);
+    return sum;
+  },0) : 0;
+  // Plus Holiday & Weekend Pay: added after absences/tardiness, before statutory deductions
+  const holidayWeekendPay = job ? cutoffAttendance.reduce((sum,a)=>{
+    if(a.status==='absent') return sum;
+    let extra = 0;
+    if(a.status==='holiday') extra += dailyRate; // regular holiday premium (brings that day to ~200%)
+    if(isWeekend(a.date)) extra += dailyRate*0.3; // rest-day/weekend premium (~130%)
+    return sum + extra;
+  },0) : 0;
+  const netBeforeStatutory = grossPay - absenceTardyDeduction + holidayWeekendPay;
+
+  const shouldApplyContributions = ()=>{
+    if(!job) return false;
+    const mode = job.contributionCutoff || 'both';
+    if(mode==='both') return true;
+    const day = Number(cutoffStart.slice(8,10))||1;
+    const isFirstHalf = day<=15;
+    return mode==='first' ? isFirstHalf : !isFirstHalf;
+  };
+  const contributionsApply = shouldApplyContributions();
+  const monthlyGrossEstimate = Math.max(0, netBeforeStatutory) * (job? (job.cutoffsPerMonth||2) : 2);
+  const monthlyStat = job ? computeMonthlyStatutory(monthlyGrossEstimate) : {sss:0,philhealth:0,pagibig:0,tax:0,total:0};
+  const divisor = job && job.contributionCutoff==='both' ? (job.cutoffsPerMonth||2) : 1;
+  const statutory = contributionsApply ? {
+    sss: monthlyStat.sss/divisor, philhealth: monthlyStat.philhealth/divisor, pagibig: monthlyStat.pagibig/divisor, tax: monthlyStat.tax/divisor, total: monthlyStat.total/divisor
+  } : {sss:0,philhealth:0,pagibig:0,tax:0,total:0};
+  const netPay = netBeforeStatutory - statutory.total;
+
+  const accountName = (id)=> accounts.find(a=>a.id===id)?.name || '—';
+  const contributionLabel = {both:'Split across both cutoffs', first:'Deducted on the 1st cutoff only', second:'Deducted on the 2nd cutoff only'};
+
+  return (
+    <div>
+      <div className="row" style={{marginBottom:14}}>
+        <div className="tabs-inline" style={{marginBottom:0}}>
+          {jobs.map(j=>(
+            <button key={j.id} className={"tab-chip"+(activeJob===j.id?' active':'')} onClick={()=>setActiveJob(j.id)}>{j.name}</button>
+          ))}
+        </div>
+        <button className="btn-ghost btn-sm" onClick={openAddJob}>+ Add Job</button>
+      </div>
+
+      {!job ? (
+        <div className="card"><EmptyState icon="💼" text="Add a job to start tracking attendance and salary." /></div>
+      ) : (
+        <div>
+          <div className="row" style={{marginBottom:14, flexWrap:'wrap'}}>
+            <div className="card-sub" style={{margin:0}}>{job.timeIn}–{job.timeOut} · {job.cutoffs} · pay to {accountName(job.payAccount)}</div>
+            <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+              <button className="btn-ghost btn-sm" onClick={()=>openEditJob(job)}>✎ Edit Job</button>
+              <button className="btn-icon" onClick={()=>removeJob(job.id)}>✕</button>
+              <button className="btn btn-sm" onClick={openAddAttendance}>+ Log Attendance</button>
+            </div>
+          </div>
+
+          <div className="card" style={{marginBottom:16}}>
+            <div className="card-title">Salary Computation — {job.name}</div>
+            <div className="card-sub">Daily rate ≈ {fmtMoney(dailyRate)} · Hourly rate ≈ {fmtMoney(hourlyRate)} (from monthly rate ÷ {job.workingDaysPerMonth} working days)</div>
+            <div className="field-row">
+              <Field label="Cutoff start"><input type="date" value={cutoffStart} onChange={e=>setCutoffStart(e.target.value)} /></Field>
+              <Field label="Cutoff end"><input type="date" value={cutoffEnd} onChange={e=>setCutoffEnd(e.target.value)} /></Field>
+            </div>
+            <div className="grid grid-4" style={{marginBottom:14}}>
+              <div className="card-flat"><div className="stat-num" style={{fontSize:20}}>{cutoffAttendance.filter(a=>a.status==='present').length}</div><div className="stat-label">Present</div></div>
+              <div className="card-flat"><div className="stat-num" style={{fontSize:20,color:'var(--gold)'}}>{cutoffAttendance.filter(a=>a.status==='holiday').length}</div><div className="stat-label">Holiday</div></div>
+              <div className="card-flat"><div className="stat-num" style={{fontSize:20,color:'var(--danger)'}}>{cutoffAttendance.filter(a=>a.status==='absent').length}</div><div className="stat-label">Absent</div></div>
+              <div className="card-flat"><div className="stat-num" style={{fontSize:20,color:'var(--rose)'}}>{cutoffAttendance.filter(a=>a.status==='late').length}</div><div className="stat-label">Late</div></div>
+            </div>
+
+            <div className="card-flat" style={{marginBottom:10}}>
+              <div className="row"><span className="dim">Gross Pay</span><span className="mono">{fmtMoney(grossPay)}</span></div>
+              <div className="row"><span className="dim">Minus Absences and Tardiness</span><span className="mono" style={{color:'var(--danger)'}}>-{fmtMoney(absenceTardyDeduction)}</span></div>
+              <div className="row"><span className="dim">Plus Holiday &amp; Weekend Pay</span><span className="mono" style={{color:'var(--sage)'}}>+{fmtMoney(holidayWeekendPay)}</span></div>
+              <div className="hairline"></div>
+              <div className="row"><span className="dim">Minus Deductions</span><span className="mono" style={{color:'var(--danger)'}}>-{fmtMoney(statutory.total)}</span></div>
+              <div style={{paddingLeft:14,marginTop:6}}>
+                <div className="row"><span className="faint" style={{fontSize:11.5}}>SSS</span><span className="mono faint" style={{fontSize:11.5}}>-{fmtMoney(statutory.sss)}</span></div>
+                <div className="row"><span className="faint" style={{fontSize:11.5}}>PhilHealth</span><span className="mono faint" style={{fontSize:11.5}}>-{fmtMoney(statutory.philhealth)}</span></div>
+                <div className="row"><span className="faint" style={{fontSize:11.5}}>Pag-IBIG</span><span className="mono faint" style={{fontSize:11.5}}>-{fmtMoney(statutory.pagibig)}</span></div>
+                <div className="row"><span className="faint" style={{fontSize:11.5}}>Withholding Tax</span><span className="mono faint" style={{fontSize:11.5}}>-{fmtMoney(statutory.tax)}</span></div>
+              </div>
+              <div className="hairline"></div>
+              <div className="row"><b>Net Pay</b><span className="mono" style={{color:'var(--sage)',fontSize:16}}>{fmtMoney(netPay)}</span></div>
+              <div className="faint" style={{fontSize:11,marginTop:8}}>
+                {contributionsApply ? 'Contributions applied this cutoff' : 'Contributions not deducted this cutoff'} — {contributionLabel[job.contributionCutoff||'both']}. Paid to: {accountName(job.payAccount)}. Tardiness follows the DOLE "no work, no pay" principle (deducted per minute/hour short of your shift). Holiday and weekend premiums are standard estimates — confirm exact figures with your employer's payroll or HR.
+              </div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-title">Attendance Log — {job.name}</div>
+            <div style={{overflowX:'auto'}}>
+            <table>
+              <thead><tr><th>Date</th><th>Status</th><th>Time In</th><th>Time Out</th><th>Short</th><th>Note</th><th></th></tr></thead>
+              <tbody>
+                {[...jobAttendance].reverse().map(a=>(
+                  <tr key={a.id}>
+                    <td>{fmtDateShort(a.date)}{isWeekend(a.date) && <span className="pill" style={{marginLeft:6,fontSize:10}}>weekend</span>}</td>
+                    <td><span className={"pill "+(a.status==='present'?'pill-sage':a.status==='absent'?'pill-danger':a.status==='holiday'?'pill-gold':'pill-rose')}>{a.status}</span></td>
+                    <td className="mono">{a.actualTimeIn||'—'}</td>
+                    <td className="mono">{a.actualTimeOut||'—'}</td>
+                    <td className="mono">{a.shortMinutes?a.shortMinutes+'m':'—'}</td>
+                    <td className="faint">{a.note}</td>
+                    <td>
+                      <div style={{display:'flex',gap:4}}>
+                        <button className="btn-icon" onClick={()=>openEditAttendance(a)}>✎</button>
+                        <button className="btn-icon" onClick={()=>setAttendance(ats=>ats.filter(x=>x.id!==a.id))}>✕</button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {jobAttendance.length===0 && <tr><td colSpan="7"><EmptyState icon="🗓️" text="No attendance logged for this job." /></td></tr>}
+              </tbody>
+            </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showJob && (
+        <Modal title={editingJobId ? "Edit Job" : "Add Job"} onClose={()=>setShowJob(false)}>
+          <Field label="Job / employer name"><input type="text" value={jobForm.name} onChange={e=>setJobForm({...jobForm,name:e.target.value})} placeholder="e.g. Main Employer, Freelance Client" /></Field>
+          <div className="field-row">
+            <Field label="Scheduled time in"><input type="time" value={jobForm.timeIn} onChange={e=>setJobForm({...jobForm,timeIn:e.target.value})} /></Field>
+            <Field label="Scheduled time out"><input type="time" value={jobForm.timeOut} onChange={e=>setJobForm({...jobForm,timeOut:e.target.value})} /></Field>
+          </div>
+          <div className="field-row">
+            <Field label="Monthly rate (₱)"><input type="number" value={jobForm.monthlyRate} onChange={e=>setJobForm({...jobForm,monthlyRate:e.target.value})} /></Field>
+            <Field label="Working days / month"><input type="number" value={jobForm.workingDaysPerMonth} onChange={e=>setJobForm({...jobForm,workingDaysPerMonth:e.target.value})} placeholder="e.g. 22" /></Field>
+          </div>
+          <div className="field-row">
+            <Field label="Cutoff pattern"><input type="text" value={jobForm.cutoffs} onChange={e=>setJobForm({...jobForm,cutoffs:e.target.value})} placeholder="e.g. 1-15, 16-EOM" /></Field>
+            <Field label="Cutoffs per month"><input type="number" value={jobForm.cutoffsPerMonth} onChange={e=>setJobForm({...jobForm,cutoffsPerMonth:e.target.value})} /></Field>
+          </div>
+          <Field label="When are contributions (SSS/PhilHealth/Pag-IBIG/Tax) deducted?">
+            <select value={jobForm.contributionCutoff} onChange={e=>setJobForm({...jobForm,contributionCutoff:e.target.value})}>
+              <option value="both">Split across both cutoffs</option>
+              <option value="first">1st cutoff only</option>
+              <option value="second">2nd cutoff only</option>
+            </select>
+          </Field>
+          <Field label="Pay deposited to account">
+            <select value={jobForm.payAccount} onChange={e=>setJobForm({...jobForm,payAccount:e.target.value})}>
+              {accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+          </Field>
+          <button className="btn" style={{width:'100%'}} onClick={saveJob}>{editingJobId ? 'Save Changes' : 'Save Job'}</button>
+        </Modal>
+      )}
+
+      {showAttendance && job && (
+        <Modal title={(editingAttendanceId?"Edit":"Log")+" Attendance — "+job.name} onClose={()=>setShowAttendance(false)}>
+          <Field label="Date"><input type="date" value={attForm.date} onChange={e=>setAttForm({...attForm,date:e.target.value})} /></Field>
+          <div className="field-row">
+            <Field label={`Actual time in (scheduled ${job.timeIn})`}>
+              <input type="time" value={attForm.actualTimeIn} onChange={e=>applyActualTime('actualTimeIn', e.target.value)} />
+            </Field>
+            <Field label={`Actual time out (scheduled ${job.timeOut})`}>
+              <input type="time" value={attForm.actualTimeOut} onChange={e=>applyActualTime('actualTimeOut', e.target.value)} />
+            </Field>
+          </div>
+          <Field label="Status">
+            <select value={attForm.status} onChange={e=>setAttForm({...attForm,status:e.target.value})}>
+              <option value="present">Present</option><option value="late">Late / Undertime</option><option value="absent">Absent</option><option value="holiday">Holiday (Holiday Pay)</option>
+            </select>
+          </Field>
+          {attForm.status==='late' && (
+            <Field label="Minutes short (auto-computed from time in/out, editable)">
+              <input type="number" value={attForm.shortMinutes} onChange={e=>setAttForm({...attForm,shortMinutes:e.target.value})} />
+            </Field>
+          )}
+          <Field label="Note"><input type="text" value={attForm.note} onChange={e=>setAttForm({...attForm,note:e.target.value})} /></Field>
+          <button className="btn" style={{width:'100%'}} onClick={saveAttendance}>{editingAttendanceId?'Save Changes':'Save'}</button>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+/* ============================== 12 WEEK YEAR ============================== */
+const VISION_CATEGORIES = ['Work','Body','Money','Mind & Health','Identity'];
+
+function TwelveWeekYear(){
+  const [vision, setVision] = useStored('vision12wy', Object.fromEntries(VISION_CATEGORIES.map(c=>[c,''])));
+  const [goals, setGoals] = useStored('goals12wy', []); // {id, category, title, weeks:[bool*12]}
+  const [showAdd, setShowAdd] = useState(false);
+  const [form, setForm] = useState({category:'Work', title:''});
+
+  const addGoal = ()=>{
+    if(!form.title.trim()) return;
+    setGoals(g=>[...g, {id:uid(), category:form.category, title:form.title, weeks:Array(12).fill(false)}]);
+    setForm({category:'Work', title:''});
+    setShowAdd(false);
+  };
+  const toggleWeek = (id, wIdx)=>{
+    setGoals(g=>g.map(x=> x.id===id ? {...x, weeks: x.weeks.map((w,i)=> i===wIdx? !w : w)} : x));
+  };
+
+  return (
+    <div>
+      <div className="page-head">
+        <div className="row" style={{alignItems:'flex-start'}}>
+          <div>
+            <div className="page-eyebrow">05 — Execution</div>
+            <h1 className="page-title">12 Week Year</h1>
+            <p className="page-desc">Your annual vision, broken into a 12-week execution cycle.</p>
+          </div>
+          <button className="btn btn-sm" onClick={()=>setShowAdd(true)}>+ Add Goal</button>
+        </div>
+      </div>
+
+      <div className="grid grid-3" style={{marginBottom:20, gridTemplateColumns:'repeat(auto-fit, minmax(220px,1fr))'}}>
+        {VISION_CATEGORIES.map(cat=>(
+          <div className="card" key={cat}>
+            <div className="card-title" style={{fontSize:15}}>{cat}</div>
+            <textarea rows="3" placeholder={`Annual vision for ${cat}...`} value={vision[cat]||''} onChange={e=>setVision(v=>({...v,[cat]:e.target.value}))} />
+          </div>
+        ))}
+      </div>
+
+      {VISION_CATEGORIES.map(cat=>{
+        const catGoals = goals.filter(g=>g.category===cat);
+        if(catGoals.length===0) return null;
+        return (
+          <div className="card" key={cat} style={{marginBottom:16}}>
+            <div className="card-title">{cat}</div>
+            {catGoals.map(g=>{
+              const done = g.weeks.filter(Boolean).length;
+              return (
+                <div key={g.id} style={{marginBottom:16}}>
+                  <div className="row">
+                    <b>{g.title}</b>
+                    <div style={{display:'flex',alignItems:'center',gap:8}}>
+                      <span className="mono dim">{done}/12 weeks</span>
+                      <button className="btn-icon" onClick={()=>setGoals(gs=>gs.filter(x=>x.id!==g.id))}>✕</button>
+                    </div>
+                  </div>
+                  <ProgressBar pct={(done/12)*100} />
+                  <div style={{display:'flex',gap:5,marginTop:8,flexWrap:'wrap'}}>
+                    {g.weeks.map((w,i)=>(
+                      <button key={i} onClick={()=>toggleWeek(g.id,i)}
+                        style={{width:30,height:30,borderRadius:7,border:'1px solid var(--border)',
+                          background: w?'var(--gold)':'var(--surface)', color: w?'#FFFFFF':'var(--text-faint)', fontSize:11, fontFamily:'var(--font-mono)'}}>
+                        {i+1}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+      {goals.length===0 && <EmptyState icon="🎯" text="No goals yet — add your first 12-week goal." />}
+
+      {showAdd && (
+        <Modal title="Add 12-Week Goal" onClose={()=>setShowAdd(false)}>
+          <Field label="Category">
+            <select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>
+              {VISION_CATEGORIES.map(c=><option key={c} value={c}>{c}</option>)}
+            </select>
+          </Field>
+          <Field label="Goal"><input type="text" value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="e.g. Hit 3 strength sessions weekly" /></Field>
+          <button className="btn" style={{width:'100%'}} onClick={addGoal}>Add Goal</button>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+/* ============================== WELLNESS ============================== */
+const SYMPTOM_TAGS = ['Cramps','Headache','Bloating','Mood swings','Fatigue','Acne','Tender breasts','Nausea','Back pain','Food cravings','Other'];
+
+function Wellness(){
+  const [sleepLogs, setSleepLogs] = useStored('sleepLogs', []);
+  const [medLogs, setMedLogs] = useStored('medLogs', []);
+  const [medSchedules, setMedSchedules] = useStored('medSchedules', []);
+  const [waterLogs, setWaterLogs] = useStored('waterLogs', []); // {id,date,ml}
+  const [waterTarget, setWaterTarget] = useStored('waterTarget', 2000);
+  const [view, setView] = useState('daily');
+  const [showSleep, setShowSleep] = useState(false);
+  const [showMed, setShowMed] = useState(false);
+  const [showWaterTarget, setShowWaterTarget] = useState(false);
+  const [sleepForm, setSleepForm] = useState({date:todayStr(), hours:'', quality:'Good'});
+  const [medForm, setMedForm] = useState({name:'', dose:'', recurring:false, days:[], time:'08:00'});
+  const [targetDraft, setTargetDraft] = useState(waterTarget);
+
+  const saveSleep = ()=>{
+    if(!sleepForm.hours) return;
+    setSleepLogs(l=>[...l.filter(x=>x.date!==sleepForm.date), {...sleepForm, id:uid(), hours:Number(sleepForm.hours)}]);
+    setShowSleep(false); setSleepForm({date:todayStr(), hours:'', quality:'Good'});
+  };
+  const saveMedSchedule = ()=>{
+    if(!medForm.name.trim()) return;
+    setMedSchedules(l=>[...l, {id:uid(), name:medForm.name, dose:medForm.dose,
+      recurring:{enabled:medForm.recurring, days: medForm.recurring? medForm.days : [0,1,2,3,4,5,6], time:medForm.time}}]);
+    setShowMed(false); setMedForm({name:'', dose:'', recurring:false, days:[], time:'08:00'});
+  };
+  const toggleDay = (d)=> setMedForm(f=> f.days.includes(d) ? {...f, days:f.days.filter(x=>x!==d)} : {...f, days:[...f.days,d]});
+
+  const today = todayStr();
+  const todayDow = new Date(today+'T00:00:00').getDay();
+  const todaySleep = sleepLogs.find(s=>s.date===today);
+  const todayWater = waterLogs.find(w=>w.date===today);
+  const todayWaterMl = todayWater?.ml || 0;
+  const addWater = (ml)=>{
+    setWaterLogs(l=>{
+      const existing = l.find(x=>x.date===today);
+      if(existing) return l.map(x=> x.date===today ? {...x, ml: Math.max(0, x.ml+ml)} : x);
+      return [...l, {id:uid(), date:today, ml: Math.max(0,ml)}];
+    });
+  };
+  const saveWaterTarget = ()=>{ setWaterTarget(Number(targetDraft)||2000); setShowWaterTarget(false); };
+
+  // today's due meds = schedules whose recurring days include today's weekday
+  const dueToday = medSchedules.filter(s=> (s.recurring?.days||[]).includes(todayDow));
+  const todayLogsByCon = medLogs.filter(m=>m.date===today);
+  const statusFor = (scheduleId)=> todayLogsByCon.find(l=>l.scheduleId===scheduleId);
+  const markStatus = (schedule, taken)=>{
+    setMedLogs(l=>[...l.filter(x=>!(x.date===today && x.scheduleId===schedule.id)),
+      {id:uid(), date:today, scheduleId:schedule.id, name:schedule.name, dose:schedule.dose, time:schedule.recurring.time, taken}]);
+  };
+  const takenTodayCount = dueToday.filter(s=> statusFor(s.id)?.taken).length;
+
+  const wDates = weekDates(today);
+  const weekSleep = wDates.map(d=>{ const s = sleepLogs.find(x=>x.date===d); return {label:dowNames[new Date(d+'T00:00:00').getDay()], value: s?s.hours:0}; });
+  const weekWater = wDates.map(d=>{ const w = waterLogs.find(x=>x.date===d); return {label:dowNames[new Date(d+'T00:00:00').getDay()], value: w?w.ml:0}; });
+
+  const now = phNow();
+  const monthSleep = useMemo(()=>{
+    const y=now.getFullYear(), m=now.getMonth(); const dim = daysInMonth(y,m);
+    return Array.from({length:dim},(_,i)=>{ const iso=new Date(y,m,i+1).toISOString().slice(0,10); const s=sleepLogs.find(x=>x.date===iso); return {x:String(i+1), y: s?s.hours:null}; });
+  },[sleepLogs]);
+  const monthWater = useMemo(()=>{
+    const y=now.getFullYear(), m=now.getMonth(); const dim = daysInMonth(y,m);
+    return Array.from({length:dim},(_,i)=>{ const iso=new Date(y,m,i+1).toISOString().slice(0,10); const w=waterLogs.find(x=>x.date===iso); return {x:String(i+1), y: w?w.ml:null}; });
+  },[waterLogs]);
+
+  const dowShort = ['S','M','T','W','T','F','S'];
+
+  return (
+    <div>
+      <div className="page-head">
+        <div className="row" style={{alignItems:'flex-start'}}>
+          <div>
+            <div className="page-eyebrow">06 — Rest & Recovery</div>
+            <h1 className="page-title">Wellness</h1>
+            <p className="page-desc">Sleep, medicine, and cycle — tracked daily.</p>
+          </div>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+            <button className="btn-ghost btn-sm" onClick={()=>{setTargetDraft(waterTarget); setShowWaterTarget(true);}}>💧 Water Target</button>
+            <button className="btn-ghost btn-sm" onClick={()=>setShowMed(true)}>+ Medicine Schedule</button>
+            <button className="btn btn-sm" onClick={()=>setShowSleep(true)}>+ Sleep</button>
+          </div>
+        </div>
+      </div>
+
+      <div className="tabs-inline">
+        {['daily','weekly','monthly','cycle'].map(v=>(<button key={v} className={"tab-chip"+(view===v?' active':'')} onClick={()=>setView(v)}>{v==='cycle'?'Cycle & Symptoms':v[0].toUpperCase()+v.slice(1)}</button>))}
+      </div>
+
+      {view!=='cycle' && (
+        <div className="grid grid-3" style={{marginBottom:16}}>
+          <div className="card">
+            <div className="stat-num">{todaySleep? todaySleep.hours+'h' : '—'}</div>
+            <div className="stat-label">Sleep Last Night</div>
+            <div className="stat-sub">{todaySleep?.quality||''}</div>
+          </div>
+          <div className="card">
+            <div className="stat-num" style={{color:'var(--rose)'}}>{takenTodayCount}/{dueToday.length}</div>
+            <div className="stat-label">Meds Taken Today</div>
+          </div>
+          <div className="card">
+            <div className="stat-num" style={{color: todayWaterMl>=waterTarget?'var(--sage)':'var(--gold)'}}>{(todayWaterMl/1000).toFixed(2)}L</div>
+            <div className="stat-label">Water Today</div>
+            <ProgressBar pct={(todayWaterMl/waterTarget)*100} color={todayWaterMl>=waterTarget?'var(--sage)':'var(--gold)'} />
+            <div className="stat-sub">of {(waterTarget/1000).toFixed(1)}L target</div>
+          </div>
+        </div>
+      )}
+
+      {view==='daily' && (
+        <div className="card" style={{marginBottom:16}}>
+          <div className="card-title">Water Intake</div>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:10}}>
+            <button className="btn-ghost btn-sm" onClick={()=>addWater(250)}>+ 250ml (glass)</button>
+            <button className="btn-ghost btn-sm" onClick={()=>addWater(500)}>+ 500ml (bottle)</button>
+            <button className="btn-ghost btn-sm" onClick={()=>addWater(1000)}>+ 1L</button>
+            <button className="btn-icon" onClick={()=>addWater(-250)} title="Undo 250ml">-250ml</button>
+          </div>
+          <ProgressBar pct={(todayWaterMl/waterTarget)*100} color={todayWaterMl>=waterTarget?'var(--sage)':'var(--gold)'} />
+          <div className="faint" style={{fontSize:11.5,marginTop:6}}>{todayWaterMl}ml logged today · target {waterTarget}ml</div>
+        </div>
+      )}
+
+      {view==='daily' && (
+        <div className="card">
+          <div className="card-title">Today's Medicine Schedule</div>
+          {dueToday.length===0 ? <EmptyState icon="💊" text="No recurring medicine scheduled for today. Add one above." /> :
+            dueToday.slice().sort((a,b)=>(a.recurring.time||'').localeCompare(b.recurring.time||'')).map(s=>{
+              const st = statusFor(s.id);
+              return (
+                <div className="row" key={s.id}>
+                  <div><div>{s.name} {s.dose&&`(${s.dose})`}</div><div className="cl-meta">{s.recurring.time}</div></div>
+                  <div style={{display:'flex',gap:6}}>
+                    <button className={"btn-sm "+(st?.taken?'btn':'btn-ghost')} onClick={()=>markStatus(s,true)}>Taken</button>
+                    <button className={"btn-sm "+(st && !st.taken?'btn-danger':'btn-ghost')} onClick={()=>markStatus(s,false)}>Missed</button>
+                  </div>
+                </div>
+              );
+            })}
+        </div>
+      )}
+      {view==='weekly' && (
+        <div className="two-col" style={{marginBottom:16}}>
+          <div className="card">
+            <div className="card-title">Sleep This Week</div>
+            <SimpleBarChart data={weekSleep} color="var(--rose)" unit="h" />
+          </div>
+          <div className="card">
+            <div className="card-title">Water This Week</div>
+            <SimpleBarChart data={weekWater.map(w=>({label:w.label, value:w.value/1000}))} color="var(--gold)" unit="L" />
+          </div>
+        </div>
+      )}
+      {view==='monthly' && (
+        <div className="two-col" style={{marginBottom:16}}>
+          <div className="card">
+            <div className="card-title">Sleep This Month</div>
+            <SimpleLineChart points={monthSleep} color="var(--rose)" />
+          </div>
+          <div className="card">
+            <div className="card-title">Water This Month</div>
+            <SimpleLineChart points={monthWater.map(w=>({x:w.x, y: w.y==null?null:w.y/1000}))} color="var(--gold)" />
+          </div>
+        </div>
+      )}
+      {view==='cycle' && <CycleTracker />}
+
+      {view!=='cycle' && (
+      <div className="card" style={{marginTop:16}}>
+        <div className="card-title">Medicine Schedules</div>
+        {medSchedules.length===0 ? <EmptyState icon="💊" text="No medicine schedules set up yet." /> :
+          medSchedules.map(s=>(
+            <div className="row" key={s.id}>
+              <div>
+                <div>{s.name} {s.dose&&`(${s.dose})`}</div>
+                <div className="cl-meta">{s.recurring.time} · {s.recurring.days.length===7?'Every day':s.recurring.days.map(d=>dowShort[d]).join(' ')}</div>
+              </div>
+              <button className="btn-icon" onClick={()=>setMedSchedules(ms=>ms.filter(x=>x.id!==s.id))}>✕</button>
+            </div>
+          ))}
+      </div>
+      )}
+
+      {view!=='cycle' && (
+      <div className="card" style={{marginTop:16}}>
+        <div className="card-title">Medicine History</div>
+        <div style={{overflowX:"auto"}}>
+        <table>
+          <thead><tr><th>Date</th><th>Medicine</th><th>Dose</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {[...medLogs].reverse().slice(0,25).map(m=>(
+              <tr key={m.id}><td>{fmtDateShort(m.date)}</td><td>{m.name}</td><td>{m.dose}</td>
+                <td><span className={"pill "+(m.taken?'pill-sage':'pill-danger')}>{m.taken?'Taken':'Missed'}</span></td>
+                <td><button className="btn-icon" onClick={()=>setMedLogs(ms=>ms.filter(x=>x.id!==m.id))}>✕</button></td></tr>
+            ))}
+            {medLogs.length===0 && <tr><td colSpan="5"><EmptyState icon="💊" text="No medicine history yet." /></td></tr>}
+          </tbody>
+        </table>
+        </div>
+      </div>
+      )}
+
+      {showSleep && (
+        <Modal title="Log Sleep" onClose={()=>setShowSleep(false)}>
+          <Field label="Date"><input type="date" value={sleepForm.date} onChange={e=>setSleepForm({...sleepForm,date:e.target.value})} /></Field>
+          <Field label="Hours slept"><input type="number" step="0.1" value={sleepForm.hours} onChange={e=>setSleepForm({...sleepForm,hours:e.target.value})} /></Field>
+          <Field label="Quality">
+            <select value={sleepForm.quality} onChange={e=>setSleepForm({...sleepForm,quality:e.target.value})}>
+              <option>Excellent</option><option>Good</option><option>Fair</option><option>Poor</option>
+            </select>
+          </Field>
+          <button className="btn" style={{width:'100%'}} onClick={saveSleep}>Save</button>
+        </Modal>
+      )}
+      {showMed && (
+        <Modal title="Add Medicine Schedule" onClose={()=>setShowMed(false)}>
+          <Field label="Medicine name"><input type="text" value={medForm.name} onChange={e=>setMedForm({...medForm,name:e.target.value})} /></Field>
+          <Field label="Dose"><input type="text" value={medForm.dose} onChange={e=>setMedForm({...medForm,dose:e.target.value})} placeholder="e.g. 500mg" /></Field>
+          <Field label="Time"><input type="time" value={medForm.time} onChange={e=>setMedForm({...medForm,time:e.target.value})} /></Field>
+          <div className="checkbox-row" style={{marginBottom:12}}>
+            <input type="checkbox" checked={medForm.recurring} onChange={e=>setMedForm({...medForm,recurring:e.target.checked})} />
+            <span style={{fontSize:13.5}}>Only on specific days (otherwise every day)</span>
+          </div>
+          {medForm.recurring && (
+            <div style={{display:'flex',gap:6,marginBottom:12}}>
+              {dowShort.map((d,i)=>(
+                <button key={i} type="button" onClick={()=>toggleDay(i)}
+                  style={{width:34,height:34,borderRadius:8,border:'1px solid var(--border)',
+                    background: medForm.days.includes(i)?'var(--gold)':'var(--surface)', color: medForm.days.includes(i)?'#FFFFFF':'var(--text-dim)', fontSize:12}}>{d}</button>
+              ))}
+            </div>
+          )}
+          <button className="btn" style={{width:'100%'}} onClick={saveMedSchedule}>Save Schedule</button>
+        </Modal>
+      )}
+
+      {showWaterTarget && (
+        <Modal title="Daily Water Target" onClose={()=>setShowWaterTarget(false)}>
+          <Field label="Target (ml)"><input type="number" value={targetDraft} onChange={e=>setTargetDraft(e.target.value)} placeholder="e.g. 2000" /></Field>
+          <button className="btn" style={{width:'100%'}} onClick={saveWaterTarget}>Save</button>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function CycleTracker(){
+  const [cycleLogs, setCycleLogs] = useStored('cycleLogs', []); // {id,date,onPeriod,flow,symptoms:[],sex:{had,protected,note}}
+  const [monthCursor, setMonthCursor] = useState(()=>{ const n=phNow(); return {y:n.getFullYear(), m:n.getMonth()}; });
+  const [showLog, setShowLog] = useState(false);
+  const today = todayStr();
+  const existing = cycleLogs.find(c=>c.date===today);
+  const [form, setForm] = useState({date:today, onPeriod:false, flow:'Medium', symptoms:[], sexHad:false, sexProtected:false, sexNote:''});
+
+  useEffect(()=>{
+    const e = cycleLogs.find(c=>c.date===form.date);
+    setForm(f=> e ? {date:f.date, onPeriod:e.onPeriod, flow:e.flow||'Medium', symptoms:e.symptoms||[], sexHad:e.sex?.had||false, sexProtected:e.sex?.protected||false, sexNote:e.sex?.note||''} : {...f, onPeriod:false, flow:'Medium', symptoms:[], sexHad:false, sexProtected:false, sexNote:''});
+  },[form.date]);
+
+  const toggleSymptom = (s)=> setForm(f=> f.symptoms.includes(s) ? {...f, symptoms:f.symptoms.filter(x=>x!==s)} : {...f, symptoms:[...f.symptoms,s]});
+
+  const save = ()=>{
+    setCycleLogs(l=>[...l.filter(x=>x.date!==form.date), {id:uid(), date:form.date, onPeriod:form.onPeriod, flow:form.flow,
+      symptoms:form.symptoms, sex:{had:form.sexHad, protected:form.sexProtected, note:form.sexNote}}]);
+    setShowLog(false);
+  };
+
+  // group consecutive period days into cycles to estimate average length + predict next start
+  const periodDates = cycleLogs.filter(c=>c.onPeriod).map(c=>c.date).sort();
+  const starts = [];
+  periodDates.forEach(d=>{
+    const prev = new Date(d+'T00:00:00'); prev.setDate(prev.getDate()-1);
+    const prevIso = toISODate(prev);
+    if(!periodDates.includes(prevIso)) starts.push(d);
+  });
+  let avgCycle = null;
+  if(starts.length>=2){
+    const gaps = [];
+    for(let i=1;i<starts.length;i++){
+      const a = new Date(starts[i-1]+'T00:00:00'), b = new Date(starts[i]+'T00:00:00');
+      gaps.push(Math.round((b-a)/86400000));
+    }
+    avgCycle = Math.round(gaps.reduce((s,g)=>s+g,0)/gaps.length);
+  }
+  const lastStart = starts[starts.length-1];
+  let predictedNext = null;
+  if(lastStart && avgCycle){
+    const d = new Date(lastStart+'T00:00:00'); d.setDate(d.getDate()+avgCycle); predictedNext = toISODate(d);
+  }
+
+  const dim = daysInMonth(monthCursor.y, monthCursor.m);
+  const firstDow = new Date(monthCursor.y, monthCursor.m, 1).getDay();
+  const monthDays = Array.from({length:dim},(_,i)=> {
+    const iso = monthCursor.y+'-'+pad2(monthCursor.m+1)+'-'+pad2(i+1);
+    return {iso, day:i+1, log: cycleLogs.find(c=>c.date===iso)};
+  });
+
+  return (
+    <div>
+      <div className="row" style={{marginBottom:14}}>
+        <div className="card-sub" style={{margin:0}}>Track period days, symptoms, and activity — private, just for you.</div>
+        <button className="btn btn-sm" onClick={()=>{setForm(f=>({...f,date:today})); setShowLog(true);}}>+ Log Today</button>
+      </div>
+
+      <div className="grid grid-3" style={{marginBottom:16}}>
+        <div className="card"><div className="stat-num">{starts.length>=2 ? avgCycle+'d' : '—'}</div><div className="stat-label">Avg Cycle Length</div></div>
+        <div className="card"><div className="stat-num" style={{color:'var(--rose)'}}>{predictedNext ? fmtDateShort(predictedNext) : '—'}</div><div className="stat-label">Predicted Next Period</div></div>
+        <div className="card"><div className="stat-num">{existing?.onPeriod ? 'Yes':'No'}</div><div className="stat-label">On Period Today</div></div>
+      </div>
+
+      <div className="card" style={{marginBottom:16}}>
+        <div className="row">
+          <button className="btn-ghost btn-sm" onClick={()=>setMonthCursor(c=>{ const m=c.m-1; return m<0?{y:c.y-1,m:11}:{y:c.y,m}; })}>← Prev</button>
+          <div className="card-title" style={{margin:0}}>{monthNames[monthCursor.m]} {monthCursor.y}</div>
+          <button className="btn-ghost btn-sm" onClick={()=>setMonthCursor(c=>{ const m=c.m+1; return m>11?{y:c.y+1,m:0}:{y:c.y,m}; })}>Next →</button>
+        </div>
+        <div className="hairline"></div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(7,1fr)',gap:6}}>
+          {dowNames.map(d=><div key={d} className="faint" style={{fontSize:10,textAlign:'center'}}>{d}</div>)}
+          {Array.from({length:firstDow}).map((_,i)=><div key={'e'+i}></div>)}
+          {monthDays.map(({iso,day,log})=>(
+            <button key={iso} onClick={()=>{setForm(f=>({...f,date:iso})); setShowLog(true);}}
+              style={{aspectRatio:'1',borderRadius:8,border:'1px solid var(--border)',fontSize:11,position:'relative',
+                background: log?.onPeriod ? 'var(--rose)' : (log && (log.symptoms?.length||log.sex?.had) ? 'var(--card-hi)' : 'var(--surface)'),
+                color: log?.onPeriod ? '#132A55' : 'var(--text-dim)'}}>
+              {day}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-title">Recent Entries</div>
+        {[...cycleLogs].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15).map(c=>(
+          <div className="row" key={c.id} style={{alignItems:'flex-start'}}>
+            <div>
+              <div><b>{fmtDateShort(c.date)}</b>{c.onPeriod && <span className="pill pill-rose" style={{marginLeft:6}}>Period · {c.flow}</span>}</div>
+              {c.symptoms?.length>0 && <div className="cl-meta">Symptoms: {c.symptoms.join(', ')}</div>}
+              {c.sex?.had && <div className="cl-meta">Sexual activity {c.sex.protected?'(protected)':'(unprotected)'}{c.sex.note?' — '+c.sex.note:''}</div>}
+            </div>
+            <button className="btn-icon" onClick={()=>setCycleLogs(l=>l.filter(x=>x.id!==c.id))}>✕</button>
+          </div>
+        ))}
+        {cycleLogs.length===0 && <EmptyState icon="🩷" text="No entries logged yet." />}
+      </div>
+
+      {showLog && (
+        <Modal title={"Log — "+fmtDate(form.date)} onClose={()=>setShowLog(false)}>
+          <Field label="Date"><input type="date" value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))} /></Field>
+          <div className="checkbox-row" style={{marginBottom:12}}>
+            <input type="checkbox" checked={form.onPeriod} onChange={e=>setForm(f=>({...f,onPeriod:e.target.checked}))} />
+            <span style={{fontSize:13.5}}>On period this day</span>
+          </div>
+          {form.onPeriod && (
+            <Field label="Flow">
+              <select value={form.flow} onChange={e=>setForm(f=>({...f,flow:e.target.value}))}>
+                <option>Light</option><option>Medium</option><option>Heavy</option>
+              </select>
+            </Field>
+          )}
+          <Field label="Symptoms">
+            <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
+              {SYMPTOM_TAGS.map(s=>(
+                <button key={s} type="button" className={"tab-chip"+(form.symptoms.includes(s)?' active':'')} onClick={()=>toggleSymptom(s)}>{s}</button>
+              ))}
+            </div>
+          </Field>
+          <div className="checkbox-row" style={{marginBottom:10}}>
+            <input type="checkbox" checked={form.sexHad} onChange={e=>setForm(f=>({...f,sexHad:e.target.checked}))} />
+            <span style={{fontSize:13.5}}>Sexual activity this day</span>
+          </div>
+          {form.sexHad && (
+            <div>
+              <div className="checkbox-row" style={{marginBottom:10}}>
+                <input type="checkbox" checked={form.sexProtected} onChange={e=>setForm(f=>({...f,sexProtected:e.target.checked}))} />
+                <span style={{fontSize:13.5}}>Protected</span>
+              </div>
+              <Field label="Note (optional)"><input type="text" value={form.sexNote} onChange={e=>setForm(f=>({...f,sexNote:e.target.value}))} /></Field>
+            </div>
+          )}
+          <button className="btn" style={{width:'100%'}} onClick={save}>Save Entry</button>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+/* ============================== GROCERY / SHOPPING LIST (shared component) ============================== */
+function ShoppableList({storageKey, title, eyebrow, desc, icon}){
+  const [items, setItems] = useStored(storageKey, []);
+  const [showAdd, setShowAdd] = useState(false);
+  const [form, setForm] = useState({name:'', link:'', price:''});
+
+  const add = ()=>{
+    if(!form.name.trim()) return;
+    setItems(it=>[...it, {id:uid(), name:form.name, link:form.link, price:Number(form.price||0), bought:false}]);
+    setForm({name:'', link:'', price:''});
+    setShowAdd(false);
+  };
+  const toggle = (id)=> setItems(it=>it.map(x=>x.id===id?{...x,bought:!x.bought}:x));
+  const remove = (id)=> setItems(it=>it.filter(x=>x.id!==id));
+
+  const total = items.reduce((s,i)=>s+Number(i.price||0),0);
+  const boughtTotal = items.filter(i=>i.bought).reduce((s,i)=>s+Number(i.price||0),0);
+
+  return (
+    <div>
+      <div className="page-head">
+        <div className="row" style={{alignItems:'flex-start'}}>
+          <div>
+            <div className="page-eyebrow">{eyebrow}</div>
+            <h1 className="page-title">{title}</h1>
+            <p className="page-desc">{desc}</p>
+          </div>
+          <button className="btn btn-sm" onClick={()=>setShowAdd(true)}>+ Add Item</button>
+        </div>
+      </div>
+
+      <div className="grid grid-3" style={{marginBottom:16}}>
+        <div className="card"><div className="stat-num">{items.length}</div><div className="stat-label">Total Items</div></div>
+        <div className="card"><div className="stat-num" style={{color:'var(--sage)'}}>{items.filter(i=>i.bought).length}</div><div className="stat-label">Checked Off</div></div>
+        <div className="card"><div className="stat-num">{fmtMoney(total)}</div><div className="stat-label">Estimated Total ({fmtMoney(boughtTotal)} bought)</div></div>
+      </div>
+
+      <div className="card">
+        {items.length===0 ? <EmptyState icon={icon} text="Your list is empty — add your first item." /> :
+          items.map(i=>(
+            <div className="checklist-item" key={i.id}>
+              <input type="checkbox" checked={i.bought} onChange={()=>toggle(i.id)} />
+              <div style={{flex:1}}>
+                <div className={"cl-title"+(i.bought?' strike':'')}>{i.name}</div>
+                {i.link && <a className="item-link" href={i.link} target="_blank" rel="noopener">View item ↗</a>}
+              </div>
+              <span className={"mono"+(i.bought?' strike':'')}>{fmtMoney(i.price)}</span>
+              <button className="btn-icon" onClick={()=>remove(i.id)}>✕</button>
+            </div>
+          ))}
+      </div>
+
+      {showAdd && (
+        <Modal title="Add Item" onClose={()=>setShowAdd(false)}>
+          <Field label="Item name"><input type="text" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} /></Field>
+          <Field label="Link (optional)"><input type="text" value={form.link} onChange={e=>setForm({...form,link:e.target.value})} placeholder="https://..." /></Field>
+          <Field label="Price (₱)"><input type="number" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} /></Field>
+          <button className="btn" style={{width:'100%'}} onClick={add}>Add to List</button>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+/* ============================== SCHEDULE / TO-DO ============================== */
+function Schedule(){
+  const [tasks, setTasks] = useStored('tasks', []);
+  const [showAdd, setShowAdd] = useState(false);
+  const [filterDate, setFilterDate] = useState('all'); // all | today | upcoming
+  const [form, setForm] = useState({title:'', date:todayStr(), time:'', location:'', recurring:'none'});
+  const [subtaskDraft, setSubtaskDraft] = useState({});
+
+  const add = ()=>{
+    if(!form.title.trim()) return;
+    const seriesId = form.recurring!=='none' ? uid() : null;
+    const dates = form.recurring!=='none' ? generateRecurringDates(form.date, form.recurring) : [form.date];
+    const newTasks = dates.map(d=>({id:uid(), seriesId, title:form.title, date:d, time:form.time, location:form.location, done:false, subtasks:[]}));
+    setTasks(t=>[...t, ...newTasks]);
+    setForm({title:'', date:todayStr(), time:'', location:'', recurring:'none'});
+    setShowAdd(false);
+  };
+  const toggleDone = (id)=> setTasks(t=>t.map(x=>x.id===id?{...x,done:!x.done}:x));
+  const remove = (id)=> setTasks(t=>t.filter(x=>x.id!==id));
+  const removeSeries = (seriesId)=> setTasks(t=>t.filter(x=>x.seriesId!==seriesId));
+  const addSubtask = (id)=>{
+    const text = (subtaskDraft[id]||'').trim();
+    if(!text) return;
+    setTasks(t=>t.map(x=>x.id===id? {...x, subtasks:[...(x.subtasks||[]), {id:uid(), title:text, done:false}]} : x));
+    setSubtaskDraft(d=>({...d,[id]:''}));
+  };
+  const toggleSubtask = (taskId, subId)=>{
+    setTasks(t=>t.map(x=> x.id===taskId? {...x, subtasks:x.subtasks.map(s=>s.id===subId?{...s,done:!s.done}:s)} : x));
+  };
+  const removeSubtask = (taskId, subId)=>{
+    setTasks(t=>t.map(x=> x.id===taskId? {...x, subtasks:x.subtasks.filter(s=>s.id!==subId)} : x));
+  };
+
+  const filtered = tasks.filter(t=>{
+    if(filterDate==='today') return t.date===todayStr();
+    if(filterDate==='upcoming') return t.date>=todayStr();
+    return true;
+  }).sort((a,b)=> (a.date+ (a.time||'00:00')).localeCompare(b.date+(b.time||'00:00')));
+
+  const grouped = {};
+  filtered.forEach(t=>{ (grouped[t.date] = grouped[t.date]||[]).push(t); });
+
+  const isLink = (s)=> /^https?:\/\//i.test(s||'');
+
+  return (
+    <div>
+      <div className="page-head">
+        <div className="row" style={{alignItems:'flex-start'}}>
+          <div>
+            <div className="page-eyebrow">09 — Plan</div>
+            <h1 className="page-title">Schedule</h1>
+            <p className="page-desc">To-dos and calendar, with subtasks, locations, and recurring items.</p>
+          </div>
+          <button className="btn btn-sm" onClick={()=>setShowAdd(true)}>+ Add Task</button>
+        </div>
+      </div>
+
+      <div className="tabs-inline">
+        <button className={"tab-chip"+(filterDate==='all'?' active':'')} onClick={()=>setFilterDate('all')}>All</button>
+        <button className={"tab-chip"+(filterDate==='today'?' active':'')} onClick={()=>setFilterDate('today')}>Today</button>
+        <button className={"tab-chip"+(filterDate==='upcoming'?' active':'')} onClick={()=>setFilterDate('upcoming')}>Upcoming</button>
+      </div>
+
+      {Object.keys(grouped).length===0 && <EmptyState icon="🗓️" text="No tasks here yet." />}
+
+      {Object.keys(grouped).sort().map(date=>(
+        <div className="card" key={date} style={{marginBottom:14}}>
+          <div className="card-title" style={{fontSize:15}}>{fmtDate(date)} {date===todayStr() && <span className="pill pill-gold" style={{marginLeft:8}}>Today</span>}</div>
+          {grouped[date].map(t=>(
+            <div key={t.id} style={{marginTop:8}}>
+              <div className={"checklist-item"+(t.done?' done':'')}>
+                <input type="checkbox" checked={t.done} onChange={()=>toggleDone(t.id)} />
+                <div style={{flex:1}}>
+                  <div className="cl-title">{t.title} {t.seriesId && <span className="pill" style={{marginLeft:6,fontSize:10}}>↻ recurring</span>}</div>
+                  {t.time && <div className="cl-meta">{t.time}</div>}
+                  {t.location && (isLink(t.location) ? <a className="item-link" href={t.location} target="_blank" rel="noopener">{t.location} ↗</a> : <div className="cl-meta">📍 {t.location}</div>)}
+                </div>
+                <button className="btn-icon" onClick={()=> t.seriesId ? removeSeries(t.seriesId) : remove(t.id)} title={t.seriesId?'Remove entire series':'Remove'}>✕</button>
+              </div>
+              {(t.subtasks||[]).map(s=>(
+                <div className={"checklist-item subtask"+(s.done?' done':'')} key={s.id}>
+                  <input type="checkbox" checked={s.done} onChange={()=>toggleSubtask(t.id,s.id)} />
+                  <div style={{flex:1}}><div className="cl-title" style={{fontSize:13}}>{s.title}</div></div>
+                  <button className="btn-icon" onClick={()=>removeSubtask(t.id,s.id)}>✕</button>
+                </div>
+              ))}
+              <div className="subtask" style={{display:'flex',gap:6,marginTop:4,marginBottom:6}}>
+                <input type="text" placeholder="+ Add subtask" style={{fontSize:12.5}} value={subtaskDraft[t.id]||''}
+                  onChange={e=>setSubtaskDraft(d=>({...d,[t.id]:e.target.value}))}
+                  onKeyDown={e=>{ if(e.key==='Enter') addSubtask(t.id); }} />
+                <button className="btn-ghost btn-sm" onClick={()=>addSubtask(t.id)}>Add</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
+
+      {showAdd && (
+        <Modal title="Add Task" onClose={()=>setShowAdd(false)}>
+          <Field label="Task"><input type="text" value={form.title} onChange={e=>setForm({...form,title:e.target.value})} /></Field>
+          <div className="field-row">
+            <Field label="Date"><input type="date" value={form.date} onChange={e=>setForm({...form,date:e.target.value})} /></Field>
+            <Field label="Time (optional)"><input type="time" value={form.time} onChange={e=>setForm({...form,time:e.target.value})} /></Field>
+          </div>
+          <Field label="Meeting link or address (optional)"><input type="text" value={form.location} onChange={e=>setForm({...form,location:e.target.value})} placeholder="https://... or a physical address" /></Field>
+          <Field label="Repeat">
+            <select value={form.recurring} onChange={e=>setForm({...form,recurring:e.target.value})}>
+              <option value="none">Does not repeat</option>
+              <option value="daily">Daily (next 30 days)</option>
+              <option value="weekly">Weekly (next 12 weeks)</option>
+              <option value="monthly">Monthly (next 12 months)</option>
+            </select>
+          </Field>
+          <button className="btn" style={{width:'100%'}} onClick={add}>Add Task</button>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+/* ============================== MOUNT ============================== */
+ReactDOM.createRoot(document.getElementById('root')).render(
+  window.SUPABASE_ENABLED ? <AuthGate><App /></AuthGate> : <App />
+);
+</script>
+<script>
+// Register the service worker for offline support + installability.
+// Only works when served over http/https (service workers are unavailable on file:// or unregistered origins).
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
